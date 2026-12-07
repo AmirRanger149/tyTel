@@ -1,0 +1,675 @@
+diff --git a/src/bot/context.rs b/src/bot/context.rs
+index 7d1e14e..33b7f77 100644
+--- a/src/bot/context.rs
++++ b/src/bot/context.rs
+@@ -167,12 +167,7 @@ mod tests {
+         for token in [Some("/ctl"), Some("/enable"), Some("/status")] {
+             assert!(allowed_while_disabled(token), "{token:?}");
+         }
+-        for token in [
+-            Some("/disable"),
+-            Some("/settings"),
+-            Some("/start"),
+-            None,
+-        ] {
++        for token in [Some("/disable"), Some("/settings"), Some("/start"), None] {
+             assert!(!allowed_while_disabled(token), "{token:?}");
+         }
+     }
+diff --git a/src/bot/handlers/links.rs b/src/bot/handlers/links.rs
+index e64ca24..96d421b 100644
+--- a/src/bot/handlers/links.rs
++++ b/src/bot/handlers/links.rs
+@@ -11,11 +11,11 @@ use crate::bot::keyboard::quality_keyboard;
+ use crate::bot::state::AppState;
+ use crate::cache::GroupSettings;
+ use crate::messages;
+-use crate::telegram::reply_text;
+ use crate::pending::{store_pending_download, PendingDownload};
+ use crate::rate_limit::{current_window, RateLimiter};
+-use teloxide::payloads::SendMessageSetters;
++use crate::telegram::reply_text;
+ use crate::url_utils::{contains_url, extract_urls};
++use teloxide::payloads::SendMessageSetters;
+ 
+ /// True when the message is a command rather than link content, so the
+ /// link handler leaves it alone (the command fallback owns those).
+@@ -65,7 +65,9 @@ pub async fn handle_links(
+             Ok(true) => {}
+             Ok(false) => {
+                 if !rate_notice_sent {
+-                    let _ = reply_text(bot, group.chat_id, group.message_id, messages::RATE_LIMITED).await;
++                    let _ =
++                        reply_text(bot, group.chat_id, group.message_id, messages::RATE_LIMITED)
++                            .await;
+                     rate_notice_sent = true;
+                 }
+                 continue;
+@@ -78,7 +80,8 @@ pub async fn handle_links(
+                     "rate limit store failed: {err}"
+                 );
+                 if !rate_notice_sent {
+-                    let _ = reply_text(bot, group.chat_id, group.message_id, messages::QUEUE_ERROR).await;
++                    let _ = reply_text(bot, group.chat_id, group.message_id, messages::QUEUE_ERROR)
++                        .await;
+                     rate_notice_sent = true;
+                 }
+                 continue;
+diff --git a/src/bot/handlers/mod.rs b/src/bot/handlers/mod.rs
+index 0fd884a..d845680 100644
+--- a/src/bot/handlers/mod.rs
++++ b/src/bot/handlers/mod.rs
+@@ -14,10 +14,10 @@ pub mod settings_commands;
+ 
+ use std::sync::Arc;
+ 
+-use teloxide::prelude::*;
+ use crate::bot::context::{addressed_to_other_bot, guard, GroupMessage};
+ use crate::bot::state::AppState;
+ use crate::messages;
++use teloxide::prelude::*;
+ 
+ /// Entry point for one new group message.
+ ///
+diff --git a/src/bot/handlers/quality.rs b/src/bot/handlers/quality.rs
+index 881c90d..7065620 100644
+--- a/src/bot/handlers/quality.rs
++++ b/src/bot/handlers/quality.rs
+@@ -55,16 +55,8 @@ fn callback_message_parts(callback: &CallbackQuery) -> Option<(ChatId, MessageId
+ }
+ 
+ /// Handle one quality-selection callback.
+-pub async fn handle_quality_selection(
+-    bot: &Bot,
+-    callback: &CallbackQuery,
+-    ctx: &BotContext,
+-) {
+-    let Some(selection) = callback
+-        .data
+-        .as_deref()
+-        .and_then(parse_quality_callback)
+-    else {
++pub async fn handle_quality_selection(bot: &Bot, callback: &CallbackQuery, ctx: &BotContext) {
++    let Some(selection) = callback.data.as_deref().and_then(parse_quality_callback) else {
+         answer(bot, callback, messages::QUALITY_INVALID).await;
+         return;
+     };
+diff --git a/src/bot/jobs.rs b/src/bot/jobs.rs
+index 725e34d..ecf93ba 100644
+--- a/src/bot/jobs.rs
++++ b/src/bot/jobs.rs
+@@ -114,7 +114,10 @@ mod tests {
+     #[test]
+     fn json_round_trip() {
+         let value = job();
+-        assert_eq!(JobRequest::from_json(value.to_json().as_bytes()), Some(value));
++        assert_eq!(
++            JobRequest::from_json(value.to_json().as_bytes()),
++            Some(value)
++        );
+         assert_eq!(JobRequest::from_json(b"{}"), None);
+         assert_eq!(JobRequest::from_json(b"{broken"), None);
+     }
+diff --git a/src/bot/main.rs b/src/bot/main.rs
+index 30b332f..b8c730c 100644
+--- a/src/bot/main.rs
++++ b/src/bot/main.rs
+@@ -26,9 +26,8 @@ pub fn create_bot(settings: &Settings) -> Result<Bot, ConfigError> {
+     let bot = Bot::new(settings.bot_token.clone());
+     match &settings.local_bot_api_url {
+         Some(url) => {
+-            let parsed = url::Url::parse(url).map_err(|err| {
+-                ConfigError(format!("LOCAL_BOT_API_URL is invalid: {err}"))
+-            })?;
++            let parsed = url::Url::parse(url)
++                .map_err(|err| ConfigError(format!("LOCAL_BOT_API_URL is invalid: {err}")))?;
+             Ok(bot.set_api_url(parsed))
+         }
+         None => Ok(bot),
+@@ -53,11 +52,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
+     let bot = create_bot(&settings)?;
+ 
+     let me = bot.get_me().await?;
+-    tracing::info!(
+-        event = "bot_started",
+-        "polling as @{}",
+-        me.username()
+-    );
++    tracing::info!(event = "bot_started", "polling as @{}", me.username());
+     state.set_me(me);
+ 
+     // Endpoints return `Result<(), Infallible>`: handler failures are
+@@ -65,14 +60,8 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
+     // duplicate a download), and the error type must be explicit for
+     // the dispatcher.
+     let handler = dptree::entry()
+-        .branch(
+-            Update::filter_callback_query()
+-                .endpoint(handlers::handle_callback),
+-        )
+-        .branch(
+-            Update::filter_message()
+-                .endpoint(handlers::handle_message),
+-        );
++        .branch(Update::filter_callback_query().endpoint(handlers::handle_callback))
++        .branch(Update::filter_message().endpoint(handlers::handle_message));
+ 
+     let mut dispatcher = Dispatcher::builder(bot, handler)
+         .dependencies(dptree::deps![state])
+diff --git a/src/cache.rs b/src/cache.rs
+index 2a747a3..ee0d2cc 100644
+--- a/src/cache.rs
++++ b/src/cache.rs
+@@ -33,7 +33,8 @@ impl GroupSettings {
+     /// The limit that actually applies, clamped by the global one.
+     #[must_use]
+     pub fn effective_max_duration(&self, global_max: i64) -> i64 {
+-        self.max_duration.map_or(global_max, |own| own.min(global_max))
++        self.max_duration
++            .map_or(global_max, |own| own.min(global_max))
+     }
+ }
+ 
+@@ -70,9 +71,8 @@ impl Database {
+     /// created; startup should fail loudly in that case.
+     pub fn initialize(&self) -> DbResult<()> {
+         if let Some(parent) = self.path.parent() {
+-            std::fs::create_dir_all(parent).map_err(|err| {
+-                rusqlite::Error::ToSqlConversionFailure(Box::new(err))
+-            })?;
++            std::fs::create_dir_all(parent)
++                .map_err(|err| rusqlite::Error::ToSqlConversionFailure(Box::new(err)))?;
+         }
+         let connection = self.connect()?;
+         connection.pragma_update(None, "journal_mode", "WAL")?;
+@@ -231,7 +231,8 @@ mod tests {
+         let (_dir, db) = database();
+         let url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+         assert_eq!(db.get_cached(url, "video-720p").unwrap(), None);
+-        db.store_cached(url, "video-720p", "video-id", "video").unwrap();
++        db.store_cached(url, "video-720p", "video-id", "video")
++            .unwrap();
+         db.store_cached(url, "audio", "audio-id", "audio").unwrap();
+         assert_eq!(
+             db.get_cached(url, "video-720p").unwrap(),
+@@ -293,7 +294,10 @@ mod tests {
+                 )
+                 .unwrap();
+             connection
+-                .execute("INSERT INTO group_settings (chat_id, enabled) VALUES (-5, 0)", [])
++                .execute(
++                    "INSERT INTO group_settings (chat_id, enabled) VALUES (-5, 0)",
++                    [],
++                )
+                 .unwrap();
+         }
+         let db = Database::new(&path);
+diff --git a/src/errors.rs b/src/errors.rs
+index 8d23b14..39a5a1a 100644
+--- a/src/errors.rs
++++ b/src/errors.rs
+@@ -142,9 +142,8 @@ const TRANSIENT_PATTERNS: &[&str] = &[
+     "rate limit",
+ ];
+ 
+-static HTTP_5XX_RE: LazyLock<Regex> = LazyLock::new(|| {
+-    Regex::new(r"(?i)(?:HTTP(?: Error)?[ :]*|status[ =])(5\d\d)\b").unwrap()
+-});
++static HTTP_5XX_RE: LazyLock<Regex> =
++    LazyLock::new(|| Regex::new(r"(?i)(?:HTTP(?: Error)?[ :]*|status[ =])(5\d\d)\b").unwrap());
+ 
+ /// True for yt-dlp's Instagram "this post has no video" failures.
+ ///
+@@ -377,7 +376,9 @@ mod tests {
+ 
+     #[test]
+     fn authentication_is_detected_separately() {
+-        assert!(is_authentication_error("Sign in to confirm you're not a bot"));
++        assert!(is_authentication_error(
++            "Sign in to confirm you're not a bot"
++        ));
+         assert!(!is_authentication_error("Private video"));
+         let authentication = classify_message("Sign in to confirm you're not a bot");
+         assert_eq!(authentication.kind, MediaErrorKind::Authentication);
+diff --git a/src/log.rs b/src/log.rs
+index 0c96df3..5c5b754 100644
+--- a/src/log.rs
++++ b/src/log.rs
+@@ -37,7 +37,8 @@ impl Visit for JsonVisitor {
+             return;
+         }
+         if CONTEXT_FIELDS.contains(&field.name()) {
+-            self.fields.push((field.name().to_owned(), value.to_owned()));
++            self.fields
++                .push((field.name().to_owned(), value.to_owned()));
+         }
+     }
+ 
+@@ -48,8 +49,10 @@ impl Visit for JsonVisitor {
+             return;
+         }
+         if CONTEXT_FIELDS.contains(&field.name()) {
+-            self.fields
+-                .push((field.name().to_owned(), rendered.trim_matches('"').to_owned()));
++            self.fields.push((
++                field.name().to_owned(),
++                rendered.trim_matches('"').to_owned(),
++            ));
+         }
+     }
+ }
+@@ -101,7 +104,10 @@ where
+             "timestamp".to_owned(),
+             serde_json::Value::String(chrono_like_timestamp()),
+         );
+-        payload.insert("level".to_owned(), serde_json::Value::String(level.to_owned()));
++        payload.insert(
++            "level".to_owned(),
++            serde_json::Value::String(level.to_owned()),
++        );
+         payload.insert(
+             "target".to_owned(),
+             serde_json::Value::String(event.metadata().target().to_owned()),
+@@ -113,11 +119,7 @@ where
+         for (name, value) in visitor.fields {
+             payload.insert(name, serde_json::Value::String(self.redact(&value)));
+         }
+-        writeln!(
+-            writer,
+-            "{}",
+-            serde_json::Value::Object(payload)
+-        )
++        writeln!(writer, "{}", serde_json::Value::Object(payload))
+     }
+ }
+ 
+diff --git a/src/main.rs b/src/main.rs
+index 7570637..6181036 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -10,7 +10,10 @@
+ use std::process::ExitCode;
+ 
+ fn main() -> ExitCode {
+-    let runtime = match tokio::runtime::Builder::new_multi_thread().enable_all().build() {
++    let runtime = match tokio::runtime::Builder::new_multi_thread()
++        .enable_all()
++        .build()
++    {
+         Ok(runtime) => runtime,
+         Err(err) => {
+             eprintln!("tytel: cannot start the async runtime: {err}");
+diff --git a/src/pending.rs b/src/pending.rs
+index 9be2bae..7df8f5b 100644
+--- a/src/pending.rs
++++ b/src/pending.rs
+@@ -98,7 +98,10 @@ pub async fn claim_pending_download<C: ConnectionLike>(
+     if token.len() != TOKEN_BYTES * 2 || !token.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+         return Ok(None);
+     }
+-    let raw: Option<Vec<u8>> = redis::cmd("GETDEL").arg(key(token)).query_async(redis).await?;
++    let raw: Option<Vec<u8>> = redis::cmd("GETDEL")
++        .arg(key(token))
++        .query_async(redis)
++        .await?;
+     Ok(raw.as_deref().and_then(PendingDownload::from_json))
+ }
+ 
+@@ -134,7 +137,10 @@ mod tests {
+     #[test]
+     fn json_round_trip() {
+         let value = pending();
+-        assert_eq!(PendingDownload::from_json(value.to_json().as_bytes()), Some(value));
++        assert_eq!(
++            PendingDownload::from_json(value.to_json().as_bytes()),
++            Some(value)
++        );
+         assert_eq!(PendingDownload::from_json(b"{}"), None);
+         assert_eq!(PendingDownload::from_json(b"[]"), None);
+         assert_eq!(PendingDownload::from_json(b"{not json"), None);
+@@ -150,9 +156,6 @@ mod tests {
+ 
+     #[test]
+     fn key_layout_is_stable() {
+-        assert_eq!(
+-            key("abcdef012345"),
+-            "tytel:pending-quality:abcdef012345"
+-        );
++        assert_eq!(key("abcdef012345"), "tytel:pending-quality:abcdef012345");
+     }
+ }
+diff --git a/src/url_utils.rs b/src/url_utils.rs
+index 2742c5e..896dfd9 100644
+--- a/src/url_utils.rs
++++ b/src/url_utils.rs
+@@ -28,14 +28,12 @@ static MEDIA_URL_RE: LazyLock<Regex> = LazyLock::new(|| {
+ });
+ static YOUTUBE_ID_RE: LazyLock<Regex> =
+     LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_-]{6,20}$").unwrap());
+-static INSTAGRAM_PATH_RE: LazyLock<Regex> = LazyLock::new(|| {
+-    Regex::new(r"^/(?:p|reel|reels|tv|stories)/[^/]+(?:/[^/]+)?/?$").unwrap()
+-});
++static INSTAGRAM_PATH_RE: LazyLock<Regex> =
++    LazyLock::new(|| Regex::new(r"^/(?:p|reel|reels|tv|stories)/[^/]+(?:/[^/]+)?/?$").unwrap());
+ static YOUTUBE_PATH_KIND_RE: LazyLock<Regex> =
+     LazyLock::new(|| Regex::new(r"^/(?:shorts|embed|live)/([^/]+)$").unwrap());
+ static MULTI_SLASH_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"/{2,}").unwrap());
+-static VIDEO_QUALITY_RE: LazyLock<Regex> =
+-    LazyLock::new(|| Regex::new(r"^video-(\d+)p$").unwrap());
++static VIDEO_QUALITY_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^video-(\d+)p$").unwrap());
+ 
+ const TRAILING_PUNCTUATION: &str = ".,!?;:،؛";
+ 
+@@ -331,7 +329,10 @@ mod tests {
+     fn cache_quality_per_height() {
+         assert_eq!(cache_quality(true, None).as_deref(), Ok("audio"));
+         assert_eq!(cache_quality(false, None).as_deref(), Ok("video-720p"));
+-        assert_eq!(cache_quality(false, Some(1080)).as_deref(), Ok("video-1080p"));
++        assert_eq!(
++            cache_quality(false, Some(1080)).as_deref(),
++            Ok("video-1080p")
++        );
+         assert_eq!(cache_quality(false, Some(480)).as_deref(), Ok("video-480p"));
+         assert_eq!(cache_quality(false, Some(360)).as_deref(), Ok("video-360p"));
+         assert!(cache_quality(false, Some(1440)).is_err());
+@@ -380,7 +381,9 @@ mod tests {
+     #[test]
+     fn instagram_url_detection() {
+         assert!(is_instagram_url("https://www.instagram.com/reel/ABC123"));
+-        assert!(!is_instagram_url("https://www.youtube.com/watch?v=abcDEF123"));
++        assert!(!is_instagram_url(
++            "https://www.youtube.com/watch?v=abcDEF123"
++        ));
+         assert!(!is_instagram_url("not a url"));
+     }
+ }
+diff --git a/src/worker/compressor.rs b/src/worker/compressor.rs
+index f110802..e9208ae 100644
+--- a/src/worker/compressor.rs
++++ b/src/worker/compressor.rs
+@@ -131,8 +131,7 @@ impl MediaCompressor {
+             "{}-compressed.mp4",
+             source.file_stem().unwrap_or_default().to_string_lossy()
+         ));
+-        let heights = Self::compression_heights(max_height)
+-            .map_err(MediaError::permanent)?;
++        let heights = Self::compression_heights(max_height).map_err(MediaError::permanent)?;
+         let audio_bps: u64 = 96_000;
+         let target_bps = (self.size_limit_bytes as f64 * 8.0 * 0.92 / duration) as u64;
+         let video_bps = target_bps.saturating_sub(audio_bps).max(80_000);
+@@ -179,7 +178,9 @@ impl MediaCompressor {
+                 "compressed video still too large at {height}p"
+             );
+         }
+-        Err(MediaError::too_large("media remains above the upload limit"))
++        Err(MediaError::too_large(
++            "media remains above the upload limit",
++        ))
+     }
+ 
+     async fn check_size(&self, output: &Path) -> Result<(), MediaError> {
+@@ -187,7 +188,9 @@ impl MediaCompressor {
+             .await
+             .map_err(|err| MediaError::permanent(format!("cannot stat output: {err}")))?;
+         if !metadata.is_file() || metadata.len() > self.size_limit_bytes {
+-            return Err(MediaError::too_large("media remains above the upload limit"));
++            return Err(MediaError::too_large(
++                "media remains above the upload limit",
++            ));
+         }
+         Ok(())
+     }
+@@ -207,8 +210,14 @@ mod tests {
+             MediaCompressor::compression_heights(720).unwrap(),
+             vec![720, 480, 360]
+         );
+-        assert_eq!(MediaCompressor::compression_heights(480).unwrap(), vec![480, 360]);
+-        assert_eq!(MediaCompressor::compression_heights(360).unwrap(), vec![360]);
++        assert_eq!(
++            MediaCompressor::compression_heights(480).unwrap(),
++            vec![480, 360]
++        );
++        assert_eq!(
++            MediaCompressor::compression_heights(360).unwrap(),
++            vec![360]
++        );
+     }
+ 
+     #[test]
+diff --git a/src/worker/downloader.rs b/src/worker/downloader.rs
+index 48c7bcd..2e0b43b 100644
+--- a/src/worker/downloader.rs
++++ b/src/worker/downloader.rs
+@@ -171,15 +171,23 @@ impl MediaDownloader {
+         max_duration: i64,
+         max_height: u32,
+     ) -> Result<DownloadedMedia, MediaError> {
+-        tokio::fs::create_dir_all(directory).await.map_err(|err| {
+-            MediaError::permanent(format!("cannot create job directory: {err}"))
+-        })?;
++        tokio::fs::create_dir_all(directory)
++            .await
++            .map_err(|err| MediaError::permanent(format!("cannot create job directory: {err}")))?;
+         let cookie_file = self.copy_cookies(directory).await?;
+         let selector = build_format_selector(url, audio_only, max_height)
+             .unwrap_or_else(|_| AUDIO_FORMAT_SELECTOR.to_owned());
+ 
+         match self
+-            .attempt(url, directory, audio_only, max_duration, max_height, &selector, cookie_file.as_deref())
++            .attempt(
++                url,
++                directory,
++                audio_only,
++                max_duration,
++                max_height,
++                &selector,
++                cookie_file.as_deref(),
++            )
+             .await
+         {
+             Ok(media) => Ok(media),
+@@ -288,8 +296,7 @@ impl MediaDownloader {
+                             // info dump is a JSON object too, and it is
+                             // the longest one.
+                             if trimmed.starts_with("{\"stage\":") {
+-                                if let Ok(progress) =
+-                                    serde_json::from_str::<ProgressLine>(trimmed)
++                                if let Ok(progress) = serde_json::from_str::<ProgressLine>(trimmed)
+                                 {
+                                     if progress.stage == "download" {
+                                         if let Some(filename) = progress.filename {
+@@ -355,7 +362,12 @@ impl MediaDownloader {
+         }
+ 
+         if let Some(info) = &info {
+-            validate_info(info.duration, info.is_live, info._type.as_deref(), max_duration)?;
++            validate_info(
++                info.duration,
++                info.is_live,
++                info._type.as_deref(),
++                max_duration,
++            )?;
+         }
+ 
+         let path = self
+@@ -522,10 +534,15 @@ mod tests {
+ 
+     #[test]
+     fn selectors_match_the_documented_chains() {
+-        assert_eq!(build_format_selector("https://youtu.be/x", true, 720).as_deref(), Ok(AUDIO_FORMAT_SELECTOR));
+-        let youtube = build_format_selector("https://www.youtube.com/watch?v=abcDEF123", false, 720).unwrap();
++        assert_eq!(
++            build_format_selector("https://youtu.be/x", true, 720).as_deref(),
++            Ok(AUDIO_FORMAT_SELECTOR)
++        );
++        let youtube =
++            build_format_selector("https://www.youtube.com/watch?v=abcDEF123", false, 720).unwrap();
+         assert!(youtube.starts_with("bestvideo[height<=?720]"), "{youtube}");
+-        let instagram = build_format_selector("https://www.instagram.com/reel/ABC123", false, 720).unwrap();
++        let instagram =
++            build_format_selector("https://www.instagram.com/reel/ABC123", false, 720).unwrap();
+         assert!(instagram.starts_with("bv*[height<=?720]+ba"), "{instagram}");
+         for height in VIDEO_HEIGHTS {
+             assert!(build_format_selector("https://youtu.be/x", false, height).is_ok());
+@@ -536,7 +553,9 @@ mod tests {
+     fn duration_and_shape_limits() {
+         assert!(validate_info(Some(600.0), false, None, 600).is_ok());
+         assert_eq!(
+-            validate_info(Some(601.0), false, None, 600).unwrap_err().kind,
++            validate_info(Some(601.0), false, None, 600)
++                .unwrap_err()
++                .kind,
+             MediaErrorKind::TooLong
+         );
+         assert_eq!(
+@@ -570,7 +589,10 @@ mod tests {
+         let line = r#"{"stage":"download","filename":"/data/tmp/job/T-abc.mp4"}"#;
+         let progress: ProgressLine = serde_json::from_str(line).unwrap();
+         assert_eq!(progress.stage, "download");
+-        assert_eq!(progress.filename.as_deref(), Some("/data/tmp/job/T-abc.mp4"));
++        assert_eq!(
++            progress.filename.as_deref(),
++            Some("/data/tmp/job/T-abc.mp4")
++        );
+         let postprocess = r#"{"stage":"postprocess"}"#;
+         let progress: ProgressLine = serde_json::from_str(postprocess).unwrap();
+         assert_eq!(progress.stage, "postprocess");
+@@ -581,7 +603,8 @@ mod tests {
+     fn photo_posts_and_format_errors_classify() {
+         let photo = classify_failure("[Instagram] X: There is no video in this post");
+         assert_eq!(photo.kind, MediaErrorKind::PhotoPost);
+-        let format = "ERROR: [Instagram] ABC: Requested format is not available. Use --list-formats";
++        let format =
++            "ERROR: [Instagram] ABC: Requested format is not available. Use --list-formats";
+         assert!(is_format_not_available(format));
+         assert!(!is_format_not_available("Video unavailable"));
+     }
+diff --git a/src/worker/main.rs b/src/worker/main.rs
+index 17df7e4..7b8580f 100644
+--- a/src/worker/main.rs
++++ b/src/worker/main.rs
+@@ -117,11 +117,9 @@ async fn run_jobs(
+                 }
+             };
+             let attempt = previous_attempts(&mut job_redis, &job).await + 1;
+-            let outcome = tokio::time::timeout(
+-                job_timeout,
+-                context.run_job(&mut job_redis, &job, attempt),
+-            )
+-            .await;
++            let outcome =
++                tokio::time::timeout(job_timeout, context.run_job(&mut job_redis, &job, attempt))
++                    .await;
+             match outcome {
+                 Ok(JobOutcome::Done) => {}
+                 Ok(JobOutcome::Retry { attempt }) => {
+diff --git a/src/worker/mod.rs b/src/worker/mod.rs
+index 1bd9c1c..30a047e 100644
+--- a/src/worker/mod.rs
++++ b/src/worker/mod.rs
+@@ -2,7 +2,7 @@
+ 
+ pub mod compressor;
+ pub mod downloader;
+-pub mod maintenance;
+ pub mod main;
++pub mod maintenance;
+ pub mod selfcheck;
+ pub mod tasks;
+diff --git a/src/worker/selfcheck.rs b/src/worker/selfcheck.rs
+index 8aa9812..e39e597 100644
+--- a/src/worker/selfcheck.rs
++++ b/src/worker/selfcheck.rs
+@@ -14,7 +14,10 @@ const NETSCAPE_HEADERS: [&[u8]; 2] = [b"# Netscape HTTP Cookie File", b"# HTTP C
+ /// large file being read whole at startup.
+ const MAX_COOKIE_BYTES: u64 = 2_000_001;
+ const TOOL_HINTS: [(&str, &str); 3] = [
+-    ("deno", "install Deno and ensure it is on PATH (the Docker image includes it)"),
++    (
++        "deno",
++        "install Deno and ensure it is on PATH (the Docker image includes it)",
++    ),
+     ("ffmpeg", "install ffmpeg and ensure it is on PATH"),
+     ("ffprobe", "install ffmpeg/ffprobe and ensure it is on PATH"),
+ ];
+diff --git a/src/worker/tasks.rs b/src/worker/tasks.rs
+index ac519cb..505dc63 100644
+--- a/src/worker/tasks.rs
++++ b/src/worker/tasks.rs
+@@ -95,7 +95,9 @@ impl WorkerContext {
+         .await
+         .map_err(|err| Failure::Transient(format!("redis lock failed: {err}")))?
+         else {
+-            return Err(Failure::Transient("url is being downloaded elsewhere".to_owned()));
++            return Err(Failure::Transient(
++                "url is being downloaded elsewhere".to_owned(),
++            ));
+         };
+ 
+         let result = self.deliver_locked(job, attempt).await;
+@@ -182,11 +184,17 @@ impl WorkerContext {
+             // delivered as documents instead of failing the upload.
+             delivery_type = "document";
+         }
+-        let sent = send_local_media(&self.bot, ChatId(job.chat_id), MessageId(job.message_id), &output, delivery_type)
+-            .await
+-            .map_err(Failure::Telegram)?;
+-        let file_id = sent_file_id(&sent, delivery_type)
+-            .map_err(|err| Failure::Permanent(err.to_owned()))?;
++        let sent = send_local_media(
++            &self.bot,
++            ChatId(job.chat_id),
++            MessageId(job.message_id),
++            &output,
++            delivery_type,
++        )
++        .await
++        .map_err(Failure::Telegram)?;
++        let file_id =
++            sent_file_id(&sent, delivery_type).map_err(|err| Failure::Permanent(err.to_owned()))?;
+         self.db
+             .store_cached(&job.url, &job.quality, &file_id, delivery_type)
+             .map_err(|err| Failure::Permanent(format!("cannot store cache entry: {err}")))?;
+@@ -247,15 +255,27 @@ impl WorkerContext {
+     fn log_failure(&self, job: &JobRequest, attempt: u32, failure: &Failure, will_retry: bool) {
+         let (event, detail) = match failure {
+             Failure::Media(error) => (
+-                if will_retry { "job_retry" } else { "job_failed" },
++                if will_retry {
++                    "job_retry"
++                } else {
++                    "job_failed"
++                },
+                 sanitize_message(&error.message, &self.settings.secrets()),
+             ),
+             Failure::Telegram(error) => (
+-                if will_retry { "job_retry" } else { "job_failed" },
++                if will_retry {
++                    "job_retry"
++                } else {
++                    "job_failed"
++                },
+                 sanitize_message(&error.to_string(), &self.settings.secrets()),
+             ),
+             Failure::Transient(message) | Failure::Permanent(message) => (
+-                if will_retry { "job_retry" } else { "job_failed" },
++                if will_retry {
++                    "job_retry"
++                } else {
++                    "job_failed"
++                },
+                 sanitize_message(message, &self.settings.secrets()),
+             ),
+         };
+@@ -378,10 +398,7 @@ pub async fn schedule_retry(
+ }
+ 
+ /// Attempt number recorded for a job that has retried before.
+-pub async fn previous_attempts(
+-    redis: &mut redis::aio::ConnectionManager,
+-    job: &JobRequest,
+-) -> u32 {
++pub async fn previous_attempts(redis: &mut redis::aio::ConnectionManager, job: &JobRequest) -> u32 {
+     let value: Option<i64> = redis::cmd("GET")
+         .arg(attempts_key(job))
+         .query_async(redis)

@@ -1,0 +1,54 @@
+    Updating crates.io index
+     Locking 234 packages to highest compatible versions
+      Adding generic-array v0.14.7 (available: v0.14.9)
+      Adding rand v0.8.8 (available: v0.10.4)
+      Adding redis v0.25.5 (available: v1.8.4)
+      Adding reqwest v0.11.27 (available: v0.13.5)
+      Adding rusqlite v0.31.0 (available: v0.43.0)
+      Adding sha2 v0.10.9 (available: v0.11.3)
+      Adding teloxide v0.13.0 (available: v0.17.0)
+      Adding thiserror v1.0.69 (available: v2.0.21)
+    Checking tytel v0.2.0 (/home/runner/work/tyTel/tyTel)
+error: regex syntax error: look-around, including look-ahead and look-behind, is not supported
+  --> src/url_utils.rs:25:40
+   |
+25 |         r#"https?://[^\s<>()\[\]{}"']+|(?<![\w.-])(?:www\.)?(?:youtube\.com|youtu\.be|instagram\.com)/[^\s<>()\[\]{}"']+"#,
+   |                                        ^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#invalid_regex
+   = note: `#[deny(clippy::invalid_regex)]` on by default
+
+error: this `if` statement can be collapsed
+   --> src/worker/downloader.rs:309:29
+    |
+309 | / ...                   if trimmed.starts_with('{') {
+310 | | ...                       if serde_json::from_str::<InfoLine>(trimmed).is_ok() {
+311 | | ...                           info_line = Some(trimmed.to_owned());
+312 | | ...                       }
+313 | | ...                   }
+    | |_______________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#collapsible_if
+    = note: `-D clippy::collapsible-if` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::collapsible_if)]`
+help: collapse nested if block
+    |
+309 ~                             if trimmed.starts_with('{')
+310 ~                                 && serde_json::from_str::<InfoLine>(trimmed).is_ok() {
+311 |                                     info_line = Some(trimmed.to_owned());
+312 ~                                 }
+    |
+
+error: length comparison to zero
+   --> src/worker/selfcheck.rs:170:17
+    |
+170 |         assert!(NETSCAPE_HEADERS[0].len() > 0);
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: using `!is_empty` is clearer and more explicit: `!NETSCAPE_HEADERS[0].is_empty()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#len_zero
+    = note: `-D clippy::len-zero` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::len_zero)]`
+
+error: could not compile `tytel` (lib test) due to 3 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `tytel` (lib) due to 2 previous errors

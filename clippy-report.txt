@@ -1,0 +1,12 @@
+    Updating crates.io index
+     Locking 234 packages to highest compatible versions
+      Adding generic-array v0.14.7 (available: v0.14.9)
+      Adding rand v0.8.8 (available: v0.10.4)
+      Adding redis v0.25.5 (available: v1.8.4)
+      Adding reqwest v0.11.27 (available: v0.13.5)
+      Adding rusqlite v0.31.0 (available: v0.43.0)
+      Adding sha2 v0.10.9 (available: v0.11.3)
+      Adding teloxide v0.13.0 (available: v0.17.0)
+      Adding thiserror v1.0.69 (available: v2.0.21)
+    Checking tytel v0.2.0 (/home/runner/work/tyTel/tyTel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.89s

@@ -26,9 +26,8 @@ pub fn create_bot(settings: &Settings) -> Result<Bot, ConfigError> {
     let bot = Bot::new(settings.bot_token.clone());
     match &settings.local_bot_api_url {
         Some(url) => {
-            let parsed = url::Url::parse(url).map_err(|err| {
-                ConfigError(format!("LOCAL_BOT_API_URL is invalid: {err}"))
-            })?;
+            let parsed = url::Url::parse(url)
+                .map_err(|err| ConfigError(format!("LOCAL_BOT_API_URL is invalid: {err}")))?;
             Ok(bot.set_api_url(parsed))
         }
         None => Ok(bot),
@@ -53,11 +52,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let bot = create_bot(&settings)?;
 
     let me = bot.get_me().await?;
-    tracing::info!(
-        event = "bot_started",
-        "polling as @{}",
-        me.username()
-    );
+    tracing::info!(event = "bot_started", "polling as @{}", me.username());
     state.set_me(me);
 
     // Endpoints return `Result<(), Infallible>`: handler failures are
@@ -65,14 +60,8 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     // duplicate a download), and the error type must be explicit for
     // the dispatcher.
     let handler = dptree::entry()
-        .branch(
-            Update::filter_callback_query()
-                .endpoint(handlers::handle_callback),
-        )
-        .branch(
-            Update::filter_message()
-                .endpoint(handlers::handle_message),
-        );
+        .branch(Update::filter_callback_query().endpoint(handlers::handle_callback))
+        .branch(Update::filter_message().endpoint(handlers::handle_message));
 
     let mut dispatcher = Dispatcher::builder(bot, handler)
         .dependencies(dptree::deps![state])

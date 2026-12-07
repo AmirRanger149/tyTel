@@ -131,8 +131,7 @@ impl MediaCompressor {
             "{}-compressed.mp4",
             source.file_stem().unwrap_or_default().to_string_lossy()
         ));
-        let heights = Self::compression_heights(max_height)
-            .map_err(MediaError::permanent)?;
+        let heights = Self::compression_heights(max_height).map_err(MediaError::permanent)?;
         let audio_bps: u64 = 96_000;
         let target_bps = (self.size_limit_bytes as f64 * 8.0 * 0.92 / duration) as u64;
         let video_bps = target_bps.saturating_sub(audio_bps).max(80_000);
@@ -179,7 +178,9 @@ impl MediaCompressor {
                 "compressed video still too large at {height}p"
             );
         }
-        Err(MediaError::too_large("media remains above the upload limit"))
+        Err(MediaError::too_large(
+            "media remains above the upload limit",
+        ))
     }
 
     async fn check_size(&self, output: &Path) -> Result<(), MediaError> {
@@ -187,7 +188,9 @@ impl MediaCompressor {
             .await
             .map_err(|err| MediaError::permanent(format!("cannot stat output: {err}")))?;
         if !metadata.is_file() || metadata.len() > self.size_limit_bytes {
-            return Err(MediaError::too_large("media remains above the upload limit"));
+            return Err(MediaError::too_large(
+                "media remains above the upload limit",
+            ));
         }
         Ok(())
     }
@@ -207,8 +210,14 @@ mod tests {
             MediaCompressor::compression_heights(720).unwrap(),
             vec![720, 480, 360]
         );
-        assert_eq!(MediaCompressor::compression_heights(480).unwrap(), vec![480, 360]);
-        assert_eq!(MediaCompressor::compression_heights(360).unwrap(), vec![360]);
+        assert_eq!(
+            MediaCompressor::compression_heights(480).unwrap(),
+            vec![480, 360]
+        );
+        assert_eq!(
+            MediaCompressor::compression_heights(360).unwrap(),
+            vec![360]
+        );
     }
 
     #[test]

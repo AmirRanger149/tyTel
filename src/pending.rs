@@ -98,7 +98,10 @@ pub async fn claim_pending_download<C: ConnectionLike>(
     if token.len() != TOKEN_BYTES * 2 || !token.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return Ok(None);
     }
-    let raw: Option<Vec<u8>> = redis::cmd("GETDEL").arg(key(token)).query_async(redis).await?;
+    let raw: Option<Vec<u8>> = redis::cmd("GETDEL")
+        .arg(key(token))
+        .query_async(redis)
+        .await?;
     Ok(raw.as_deref().and_then(PendingDownload::from_json))
 }
 
@@ -134,7 +137,10 @@ mod tests {
     #[test]
     fn json_round_trip() {
         let value = pending();
-        assert_eq!(PendingDownload::from_json(value.to_json().as_bytes()), Some(value));
+        assert_eq!(
+            PendingDownload::from_json(value.to_json().as_bytes()),
+            Some(value)
+        );
         assert_eq!(PendingDownload::from_json(b"{}"), None);
         assert_eq!(PendingDownload::from_json(b"[]"), None);
         assert_eq!(PendingDownload::from_json(b"{not json"), None);
@@ -150,9 +156,6 @@ mod tests {
 
     #[test]
     fn key_layout_is_stable() {
-        assert_eq!(
-            key("abcdef012345"),
-            "tytel:pending-quality:abcdef012345"
-        );
+        assert_eq!(key("abcdef012345"), "tytel:pending-quality:abcdef012345");
     }
 }

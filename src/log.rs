@@ -37,7 +37,8 @@ impl Visit for JsonVisitor {
             return;
         }
         if CONTEXT_FIELDS.contains(&field.name()) {
-            self.fields.push((field.name().to_owned(), value.to_owned()));
+            self.fields
+                .push((field.name().to_owned(), value.to_owned()));
         }
     }
 
@@ -48,8 +49,10 @@ impl Visit for JsonVisitor {
             return;
         }
         if CONTEXT_FIELDS.contains(&field.name()) {
-            self.fields
-                .push((field.name().to_owned(), rendered.trim_matches('"').to_owned()));
+            self.fields.push((
+                field.name().to_owned(),
+                rendered.trim_matches('"').to_owned(),
+            ));
         }
     }
 }
@@ -101,7 +104,10 @@ where
             "timestamp".to_owned(),
             serde_json::Value::String(chrono_like_timestamp()),
         );
-        payload.insert("level".to_owned(), serde_json::Value::String(level.to_owned()));
+        payload.insert(
+            "level".to_owned(),
+            serde_json::Value::String(level.to_owned()),
+        );
         payload.insert(
             "target".to_owned(),
             serde_json::Value::String(event.metadata().target().to_owned()),
@@ -113,11 +119,7 @@ where
         for (name, value) in visitor.fields {
             payload.insert(name, serde_json::Value::String(self.redact(&value)));
         }
-        writeln!(
-            writer,
-            "{}",
-            serde_json::Value::Object(payload)
-        )
+        writeln!(writer, "{}", serde_json::Value::Object(payload))
     }
 }
 

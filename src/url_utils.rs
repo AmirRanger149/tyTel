@@ -33,14 +33,12 @@ static MEDIA_URL_RE: LazyLock<Regex> = LazyLock::new(|| {
 });
 static YOUTUBE_ID_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_-]{6,20}$").unwrap());
-static INSTAGRAM_PATH_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^/(?:p|reel|reels|tv|stories)/[^/]+(?:/[^/]+)?/?$").unwrap()
-});
+static INSTAGRAM_PATH_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^/(?:p|reel|reels|tv|stories)/[^/]+(?:/[^/]+)?/?$").unwrap());
 static YOUTUBE_PATH_KIND_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^/(?:shorts|embed|live)/([^/]+)$").unwrap());
 static MULTI_SLASH_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"/{2,}").unwrap());
-static VIDEO_QUALITY_RE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^video-(\d+)p$").unwrap());
+static VIDEO_QUALITY_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^video-(\d+)p$").unwrap());
 
 const TRAILING_PUNCTUATION: &str = ".,!?;:،؛";
 
@@ -359,7 +357,10 @@ mod tests {
     fn cache_quality_per_height() {
         assert_eq!(cache_quality(true, None).as_deref(), Ok("audio"));
         assert_eq!(cache_quality(false, None).as_deref(), Ok("video-720p"));
-        assert_eq!(cache_quality(false, Some(1080)).as_deref(), Ok("video-1080p"));
+        assert_eq!(
+            cache_quality(false, Some(1080)).as_deref(),
+            Ok("video-1080p")
+        );
         assert_eq!(cache_quality(false, Some(480)).as_deref(), Ok("video-480p"));
         assert_eq!(cache_quality(false, Some(360)).as_deref(), Ok("video-360p"));
         assert!(cache_quality(false, Some(1440)).is_err());
@@ -408,7 +409,9 @@ mod tests {
     #[test]
     fn instagram_url_detection() {
         assert!(is_instagram_url("https://www.instagram.com/reel/ABC123"));
-        assert!(!is_instagram_url("https://www.youtube.com/watch?v=abcDEF123"));
+        assert!(!is_instagram_url(
+            "https://www.youtube.com/watch?v=abcDEF123"
+        ));
         assert!(!is_instagram_url("not a url"));
     }
 }

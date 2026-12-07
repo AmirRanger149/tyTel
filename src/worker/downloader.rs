@@ -171,15 +171,23 @@ impl MediaDownloader {
         max_duration: i64,
         max_height: u32,
     ) -> Result<DownloadedMedia, MediaError> {
-        tokio::fs::create_dir_all(directory).await.map_err(|err| {
-            MediaError::permanent(format!("cannot create job directory: {err}"))
-        })?;
+        tokio::fs::create_dir_all(directory)
+            .await
+            .map_err(|err| MediaError::permanent(format!("cannot create job directory: {err}")))?;
         let cookie_file = self.copy_cookies(directory).await?;
         let selector = build_format_selector(url, audio_only, max_height)
             .unwrap_or_else(|_| AUDIO_FORMAT_SELECTOR.to_owned());
 
         match self
-            .attempt(url, directory, audio_only, max_duration, max_height, &selector, cookie_file.as_deref())
+            .attempt(
+                url,
+                directory,
+                audio_only,
+                max_duration,
+                max_height,
+                &selector,
+                cookie_file.as_deref(),
+            )
             .await
         {
             Ok(media) => Ok(media),
@@ -288,8 +296,7 @@ impl MediaDownloader {
                             // info dump is a JSON object too, and it is
                             // the longest one.
                             if trimmed.starts_with("{\"stage\":") {
-                                if let Ok(progress) =
-                                    serde_json::from_str::<ProgressLine>(trimmed)
+                                if let Ok(progress) = serde_json::from_str::<ProgressLine>(trimmed)
                                 {
                                     if progress.stage == "download" {
                                         if let Some(filename) = progress.filename {
@@ -355,7 +362,12 @@ impl MediaDownloader {
         }
 
         if let Some(info) = &info {
-            validate_info(info.duration, info.is_live, info._type.as_deref(), max_duration)?;
+            validate_info(
+                info.duration,
+                info.is_live,
+                info._type.as_deref(),
+                max_duration,
+            )?;
         }
 
         let path = self
@@ -522,10 +534,15 @@ mod tests {
 
     #[test]
     fn selectors_match_the_documented_chains() {
-        assert_eq!(build_format_selector("https://youtu.be/x", true, 720).as_deref(), Ok(AUDIO_FORMAT_SELECTOR));
-        let youtube = build_format_selector("https://www.youtube.com/watch?v=abcDEF123", false, 720).unwrap();
+        assert_eq!(
+            build_format_selector("https://youtu.be/x", true, 720).as_deref(),
+            Ok(AUDIO_FORMAT_SELECTOR)
+        );
+        let youtube =
+            build_format_selector("https://www.youtube.com/watch?v=abcDEF123", false, 720).unwrap();
         assert!(youtube.starts_with("bestvideo[height<=?720]"), "{youtube}");
-        let instagram = build_format_selector("https://www.instagram.com/reel/ABC123", false, 720).unwrap();
+        let instagram =
+            build_format_selector("https://www.instagram.com/reel/ABC123", false, 720).unwrap();
         assert!(instagram.starts_with("bv*[height<=?720]+ba"), "{instagram}");
         for height in VIDEO_HEIGHTS {
             assert!(build_format_selector("https://youtu.be/x", false, height).is_ok());
@@ -536,7 +553,9 @@ mod tests {
     fn duration_and_shape_limits() {
         assert!(validate_info(Some(600.0), false, None, 600).is_ok());
         assert_eq!(
-            validate_info(Some(601.0), false, None, 600).unwrap_err().kind,
+            validate_info(Some(601.0), false, None, 600)
+                .unwrap_err()
+                .kind,
             MediaErrorKind::TooLong
         );
         assert_eq!(
@@ -570,7 +589,10 @@ mod tests {
         let line = r#"{"stage":"download","filename":"/data/tmp/job/T-abc.mp4"}"#;
         let progress: ProgressLine = serde_json::from_str(line).unwrap();
         assert_eq!(progress.stage, "download");
-        assert_eq!(progress.filename.as_deref(), Some("/data/tmp/job/T-abc.mp4"));
+        assert_eq!(
+            progress.filename.as_deref(),
+            Some("/data/tmp/job/T-abc.mp4")
+        );
         let postprocess = r#"{"stage":"postprocess"}"#;
         let progress: ProgressLine = serde_json::from_str(postprocess).unwrap();
         assert_eq!(progress.stage, "postprocess");
@@ -581,7 +603,8 @@ mod tests {
     fn photo_posts_and_format_errors_classify() {
         let photo = classify_failure("[Instagram] X: There is no video in this post");
         assert_eq!(photo.kind, MediaErrorKind::PhotoPost);
-        let format = "ERROR: [Instagram] ABC: Requested format is not available. Use --list-formats";
+        let format =
+            "ERROR: [Instagram] ABC: Requested format is not available. Use --list-formats";
         assert!(is_format_not_available(format));
         assert!(!is_format_not_available("Video unavailable"));
     }

@@ -55,16 +55,8 @@ fn callback_message_parts(callback: &CallbackQuery) -> Option<(ChatId, MessageId
 }
 
 /// Handle one quality-selection callback.
-pub async fn handle_quality_selection(
-    bot: &Bot,
-    callback: &CallbackQuery,
-    ctx: &BotContext,
-) {
-    let Some(selection) = callback
-        .data
-        .as_deref()
-        .and_then(parse_quality_callback)
-    else {
+pub async fn handle_quality_selection(bot: &Bot, callback: &CallbackQuery, ctx: &BotContext) {
+    let Some(selection) = callback.data.as_deref().and_then(parse_quality_callback) else {
         answer(bot, callback, messages::QUALITY_INVALID).await;
         return;
     };

@@ -2,7 +2,7 @@
 
 pub mod compressor;
 pub mod downloader;
-pub mod maintenance;
 pub mod main;
+pub mod maintenance;
 pub mod selfcheck;
 pub mod tasks;

@@ -7,3 +7,9 @@ cookies/
 *.db-shm
 *.db-wal
 .DS_Store
+
+# Build feedback written by CI diagnostics (temporary files, never source).
+/build-status.txt
+/clippy-report.txt
+/test-report.txt
+/fmt.patch

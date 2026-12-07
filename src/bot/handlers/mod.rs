@@ -14,10 +14,10 @@ pub mod settings_commands;
 
 use std::sync::Arc;
 
-use teloxide::prelude::*;
 use crate::bot::context::{addressed_to_other_bot, guard, GroupMessage};
 use crate::bot::state::AppState;
 use crate::messages;
+use teloxide::prelude::*;
 
 /// Entry point for one new group message.
 ///

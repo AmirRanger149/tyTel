@@ -95,7 +95,9 @@ impl WorkerContext {
         .await
         .map_err(|err| Failure::Transient(format!("redis lock failed: {err}")))?
         else {
-            return Err(Failure::Transient("url is being downloaded elsewhere".to_owned()));
+            return Err(Failure::Transient(
+                "url is being downloaded elsewhere".to_owned(),
+            ));
         };
 
         let result = self.deliver_locked(job, attempt).await;
@@ -182,11 +184,17 @@ impl WorkerContext {
             // delivered as documents instead of failing the upload.
             delivery_type = "document";
         }
-        let sent = send_local_media(&self.bot, ChatId(job.chat_id), MessageId(job.message_id), &output, delivery_type)
-            .await
-            .map_err(Failure::Telegram)?;
-        let file_id = sent_file_id(&sent, delivery_type)
-            .map_err(|err| Failure::Permanent(err.to_owned()))?;
+        let sent = send_local_media(
+            &self.bot,
+            ChatId(job.chat_id),
+            MessageId(job.message_id),
+            &output,
+            delivery_type,
+        )
+        .await
+        .map_err(Failure::Telegram)?;
+        let file_id =
+            sent_file_id(&sent, delivery_type).map_err(|err| Failure::Permanent(err.to_owned()))?;
         self.db
             .store_cached(&job.url, &job.quality, &file_id, delivery_type)
             .map_err(|err| Failure::Permanent(format!("cannot store cache entry: {err}")))?;
@@ -247,15 +255,27 @@ impl WorkerContext {
     fn log_failure(&self, job: &JobRequest, attempt: u32, failure: &Failure, will_retry: bool) {
         let (event, detail) = match failure {
             Failure::Media(error) => (
-                if will_retry { "job_retry" } else { "job_failed" },
+                if will_retry {
+                    "job_retry"
+                } else {
+                    "job_failed"
+                },
                 sanitize_message(&error.message, &self.settings.secrets()),
             ),
             Failure::Telegram(error) => (
-                if will_retry { "job_retry" } else { "job_failed" },
+                if will_retry {
+                    "job_retry"
+                } else {
+                    "job_failed"
+                },
                 sanitize_message(&error.to_string(), &self.settings.secrets()),
             ),
             Failure::Transient(message) | Failure::Permanent(message) => (
-                if will_retry { "job_retry" } else { "job_failed" },
+                if will_retry {
+                    "job_retry"
+                } else {
+                    "job_failed"
+                },
                 sanitize_message(message, &self.settings.secrets()),
             ),
         };
@@ -378,10 +398,7 @@ pub async fn schedule_retry(
 }
 
 /// Attempt number recorded for a job that has retried before.
-pub async fn previous_attempts(
-    redis: &mut redis::aio::ConnectionManager,
-    job: &JobRequest,
-) -> u32 {
+pub async fn previous_attempts(redis: &mut redis::aio::ConnectionManager, job: &JobRequest) -> u32 {
     let value: Option<i64> = redis::cmd("GET")
         .arg(attempts_key(job))
         .query_async(redis)

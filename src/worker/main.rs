@@ -117,11 +117,9 @@ async fn run_jobs(
                 }
             };
             let attempt = previous_attempts(&mut job_redis, &job).await + 1;
-            let outcome = tokio::time::timeout(
-                job_timeout,
-                context.run_job(&mut job_redis, &job, attempt),
-            )
-            .await;
+            let outcome =
+                tokio::time::timeout(job_timeout, context.run_job(&mut job_redis, &job, attempt))
+                    .await;
             match outcome {
                 Ok(JobOutcome::Done) => {}
                 Ok(JobOutcome::Retry { attempt }) => {

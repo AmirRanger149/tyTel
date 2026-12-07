@@ -14,7 +14,10 @@ const NETSCAPE_HEADERS: [&[u8]; 2] = [b"# Netscape HTTP Cookie File", b"# HTTP C
 /// large file being read whole at startup.
 const MAX_COOKIE_BYTES: u64 = 2_000_001;
 const TOOL_HINTS: [(&str, &str); 3] = [
-    ("deno", "install Deno and ensure it is on PATH (the Docker image includes it)"),
+    (
+        "deno",
+        "install Deno and ensure it is on PATH (the Docker image includes it)",
+    ),
     ("ffmpeg", "install ffmpeg and ensure it is on PATH"),
     ("ffprobe", "install ffmpeg/ffprobe and ensure it is on PATH"),
 ];

@@ -114,7 +114,10 @@ mod tests {
     #[test]
     fn json_round_trip() {
         let value = job();
-        assert_eq!(JobRequest::from_json(value.to_json().as_bytes()), Some(value));
+        assert_eq!(
+            JobRequest::from_json(value.to_json().as_bytes()),
+            Some(value)
+        );
         assert_eq!(JobRequest::from_json(b"{}"), None);
         assert_eq!(JobRequest::from_json(b"{broken"), None);
     }

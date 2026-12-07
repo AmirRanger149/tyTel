@@ -167,12 +167,7 @@ mod tests {
         for token in [Some("/ctl"), Some("/enable"), Some("/status")] {
             assert!(allowed_while_disabled(token), "{token:?}");
         }
-        for token in [
-            Some("/disable"),
-            Some("/settings"),
-            Some("/start"),
-            None,
-        ] {
+        for token in [Some("/disable"), Some("/settings"), Some("/start"), None] {
             assert!(!allowed_while_disabled(token), "{token:?}");
         }
     }

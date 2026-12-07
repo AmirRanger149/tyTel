@@ -33,7 +33,8 @@ impl GroupSettings {
     /// The limit that actually applies, clamped by the global one.
     #[must_use]
     pub fn effective_max_duration(&self, global_max: i64) -> i64 {
-        self.max_duration.map_or(global_max, |own| own.min(global_max))
+        self.max_duration
+            .map_or(global_max, |own| own.min(global_max))
     }
 }
 
@@ -70,9 +71,8 @@ impl Database {
     /// created; startup should fail loudly in that case.
     pub fn initialize(&self) -> DbResult<()> {
         if let Some(parent) = self.path.parent() {
-            std::fs::create_dir_all(parent).map_err(|err| {
-                rusqlite::Error::ToSqlConversionFailure(Box::new(err))
-            })?;
+            std::fs::create_dir_all(parent)
+                .map_err(|err| rusqlite::Error::ToSqlConversionFailure(Box::new(err)))?;
         }
         let connection = self.connect()?;
         connection.pragma_update(None, "journal_mode", "WAL")?;
@@ -231,7 +231,8 @@ mod tests {
         let (_dir, db) = database();
         let url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
         assert_eq!(db.get_cached(url, "video-720p").unwrap(), None);
-        db.store_cached(url, "video-720p", "video-id", "video").unwrap();
+        db.store_cached(url, "video-720p", "video-id", "video")
+            .unwrap();
         db.store_cached(url, "audio", "audio-id", "audio").unwrap();
         assert_eq!(
             db.get_cached(url, "video-720p").unwrap(),
@@ -293,7 +294,10 @@ mod tests {
                 )
                 .unwrap();
             connection
-                .execute("INSERT INTO group_settings (chat_id, enabled) VALUES (-5, 0)", [])
+                .execute(
+                    "INSERT INTO group_settings (chat_id, enabled) VALUES (-5, 0)",
+                    [],
+                )
                 .unwrap();
         }
         let db = Database::new(&path);

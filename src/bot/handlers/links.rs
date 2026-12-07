@@ -11,11 +11,11 @@ use crate::bot::keyboard::quality_keyboard;
 use crate::bot::state::AppState;
 use crate::cache::GroupSettings;
 use crate::messages;
-use crate::telegram::reply_text;
 use crate::pending::{store_pending_download, PendingDownload};
 use crate::rate_limit::{current_window, RateLimiter};
-use teloxide::payloads::SendMessageSetters;
+use crate::telegram::reply_text;
 use crate::url_utils::{contains_url, extract_urls};
+use teloxide::payloads::SendMessageSetters;
 
 /// True when the message is a command rather than link content, so the
 /// link handler leaves it alone (the command fallback owns those).
@@ -65,7 +65,9 @@ pub async fn handle_links(
             Ok(true) => {}
             Ok(false) => {
                 if !rate_notice_sent {
-                    let _ = reply_text(bot, group.chat_id, group.message_id, messages::RATE_LIMITED).await;
+                    let _ =
+                        reply_text(bot, group.chat_id, group.message_id, messages::RATE_LIMITED)
+                            .await;
                     rate_notice_sent = true;
                 }
                 continue;
@@ -78,7 +80,8 @@ pub async fn handle_links(
                     "rate limit store failed: {err}"
                 );
                 if !rate_notice_sent {
-                    let _ = reply_text(bot, group.chat_id, group.message_id, messages::QUEUE_ERROR).await;
+                    let _ = reply_text(bot, group.chat_id, group.message_id, messages::QUEUE_ERROR)
+                        .await;
                     rate_notice_sent = true;
                 }
                 continue;

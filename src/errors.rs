@@ -142,9 +142,8 @@ const TRANSIENT_PATTERNS: &[&str] = &[
     "rate limit",
 ];
 
-static HTTP_5XX_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)(?:HTTP(?: Error)?[ :]*|status[ =])(5\d\d)\b").unwrap()
-});
+static HTTP_5XX_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)(?:HTTP(?: Error)?[ :]*|status[ =])(5\d\d)\b").unwrap());
 
 /// True for yt-dlp's Instagram "this post has no video" failures.
 ///
@@ -325,7 +324,9 @@ mod tests {
         // Errors constructed as transient stay transient regardless of
         // their wording (the Python original classified by exception
         // type first).
-        assert!(is_retryable(&MediaError::transient("temporary ffmpeg failure")));
+        assert!(is_retryable(&MediaError::transient(
+            "temporary ffmpeg failure"
+        )));
         assert!(matches!(
             MediaError::transient("temporary ffmpeg failure").kind,
             MediaErrorKind::Transient
@@ -390,7 +391,9 @@ mod tests {
 
     #[test]
     fn authentication_is_detected_separately() {
-        assert!(is_authentication_error("Sign in to confirm you're not a bot"));
+        assert!(is_authentication_error(
+            "Sign in to confirm you're not a bot"
+        ));
         assert!(!is_authentication_error("Private video"));
         let authentication = classify_message("Sign in to confirm you're not a bot");
         assert_eq!(authentication.kind, MediaErrorKind::Authentication);

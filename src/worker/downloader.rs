@@ -266,9 +266,15 @@ impl MediaDownloader {
         }
         if audio_only {
             arguments.extend(
-                ["--extract-audio", "--audio-format", "mp3", "--audio-quality", "192K"]
-                    .into_iter()
-                    .map(str::to_owned),
+                [
+                    "--extract-audio",
+                    "--audio-format",
+                    "mp3",
+                    "--audio-quality",
+                    "192K",
+                ]
+                .into_iter()
+                .map(str::to_owned),
             );
         } else {
             arguments.extend(
@@ -643,7 +649,6 @@ mod tests {
         assert!(!is_format_not_available("Video unavailable"));
     }
 
-    #[test]
     fn downloading() -> MediaDownloader {
         MediaDownloader {
             options: DownloadOptions {
@@ -688,14 +693,18 @@ mod tests {
             "https://www.youtube.com/watch?v=abc",
             Path::new("/tmp/job"),
             false,
-            &build_format_selector("https://www.youtube.com/watch?v=abc", false, 360),
+            &build_format_selector("https://www.youtube.com/watch?v=abc", false, 360)
+                .expect("selector"),
             None,
         );
         let format_index = arguments
             .iter()
             .position(|argument| argument == "--format")
             .expect("--format");
-        assert_eq!(arguments[format_index + 1], video_format(360));
+        assert_eq!(
+            arguments[format_index + 1],
+            video_format(360).expect("selector")
+        );
         assert!(arguments[format_index + 1].contains("height<=?360"));
         assert!(!arguments[format_index + 1].contains("720"));
     }
@@ -739,7 +748,10 @@ mod tests {
             .position(|argument| argument == "--")
             .expect("--");
         assert_eq!(separator + 2, arguments.len(), "{arguments:?}");
-        assert_eq!(arguments[separator + 1], "https://www.youtube.com/watch?v=abc");
+        assert_eq!(
+            arguments[separator + 1],
+            "https://www.youtube.com/watch?v=abc"
+        );
 
         let proxy = arguments
             .iter()
@@ -770,7 +782,10 @@ mod tests {
             .position(|argument| argument == "--")
             .expect("--");
         // Exactly the URL follows the separator.
-        assert_eq!(&arguments[separator + 1..], ["https://www.youtube.com/watch?v=abc"]);
+        assert_eq!(
+            &arguments[separator + 1..],
+            ["https://www.youtube.com/watch?v=abc"]
+        );
     }
 
     fn output_template_stays_inside_the_job_directory() {

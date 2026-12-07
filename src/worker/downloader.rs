@@ -67,7 +67,6 @@ pub struct DownloadedMedia {
 
 /// Values of the `--print-json` line that we rely on.
 #[derive(Debug, Deserialize)]
-#[allow(dead_code)] // fields exist for the JSON contract, not every one is read
 struct InfoLine {
     #[serde(default)]
     duration: Option<f64>,
@@ -522,6 +521,7 @@ pub fn default_height() -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::errors::MediaErrorKind;
     use crate::url_utils::VIDEO_HEIGHTS;
 
     #[test]

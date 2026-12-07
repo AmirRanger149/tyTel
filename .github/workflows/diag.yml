@@ -14,14 +14,21 @@ jobs:
           cargo clippy --all-targets -- -D warnings > /tmp/clippy.txt 2>&1
           sed -i 's/\x1b\[[0-9;]*m//g; s/\x1b(B//g' /tmp/clippy.txt
           true
-      - name: Show errors
-        run: |
-          grep -nE "^error(\[[A-Z0-9]+\])?:|^  --> " /tmp/clippy.txt | head -40
-          echo ---
-          grep -nE "^error(\[[A-Z0-9]+\])?:|^  --> |^ *[0-9]+ \| " /tmp/clippy.txt | head -120
       - name: Annotate errors
         if: always()
         run: |
-          grep -E "^error(\[[A-Z0-9]+\])?:|^  --> " /tmp/clippy.txt | head -40 | while IFS= read -r line; do
-            echo "::error title=problem::$line"
-          done
+          python3 - <<'PY'
+          import re
+          text = open('/tmp/clippy.txt').read()
+          blocks = re.split(r'\n(?=error\[|error:)', text)
+          for block in blocks:
+              if not block.startswith('error'):
+                  continue
+              lines = [line.rstrip() for line in block.splitlines()]
+              # Drop the last (blank or summary) lines.
+              while lines and not lines[-1].strip():
+                  lines.pop()
+              body = '\n'.join(lines[:24])
+              body = body.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f'::error title=compile::{body}')
+          PY

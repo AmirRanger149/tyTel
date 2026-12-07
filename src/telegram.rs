@@ -160,17 +160,29 @@ mod tests {
 
     #[test]
     fn sent_file_id_requires_matching_media() {
+        // Field order follows teloxide's own video fixture: the
+        // untagged `MessageKind` tries variants in order, and
+        // `thumbnail` sits ahead of `file_id` in the upstream test.
         let message: Message = serde_json::from_str(
             r#"{
                 "message_id": 9,
                 "date": 1700000000,
                 "chat": {"id": -1001, "type": "supergroup", "title": "g"},
                 "video": {
-                    "file_id": "video-file",
-                    "file_unique_id": "u",
+                    "duration": 4,
                     "width": 640,
                     "height": 360,
-                    "duration": 4
+                    "mime_type": "video/mp4",
+                    "thumbnail": {
+                        "file_id": "thumb",
+                        "file_unique_id": "tu",
+                        "file_size": 100,
+                        "width": 320,
+                        "height": 180
+                    },
+                    "file_id": "video-file",
+                    "file_unique_id": "u",
+                    "file_size": 1000
                 }
             }"#,
         )

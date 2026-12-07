@@ -1,0 +1,44 @@
+name: DIAG
+on:
+  workflow_dispatch:
+  push:
+    paths: [".diag-trigger"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: |
+          set +e
+          cargo clippy --all-targets -- -D warnings > /tmp/clippy.txt 2>&1
+          status=$?
+          echo "$status" > /tmp/status.txt
+          exit 0
+      - name: Publish source context (b64)
+        run: |
+          {
+            echo "STATUS=$(cat /tmp/status.txt)"
+            echo "=== ERROR HEADERS ==="
+            grep -nE "^(error|warning)(\[[A-Z0-9]+\])?:" /tmp/clippy.txt | head -40
+            echo "=== CONTEXT LINES ==="
+            grep -nE "^\s+--> src/" /tmp/clippy.txt | head -40
+            echo "=== SOURCE LINES ==="
+            grep -nE "^\s*[0-9]+ \| " /tmp/clippy.txt | head -120
+            echo "=== SHORT MESSAGES ==="
+            grep -E "^(error|warning)" /tmp/clippy.txt | head -40
+            echo "=== TAIL ==="
+            tail -40 /tmp/clippy.txt
+          } > /tmp/report.txt
+          wc -c /tmp/report.txt
+          if [ "$(wc -c < /tmp/report.txt)" -lt 58000 ]; then
+            echo "::error title=diag.part0::$(base64 -w0 /tmp/report.txt)"
+          else
+            split -b 40000 /tmp/report.txt /tmp/chunk.
+            for f in /tmp/chunk.*; do
+              echo "::error title=diag.$(basename $f)::$(base64 -w0 $f)"
+            done
+          fi

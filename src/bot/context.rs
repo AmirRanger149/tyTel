@@ -55,7 +55,7 @@ impl GroupMessage {
             message_id: message.id,
             text,
             settings: GroupSettings {
-                chat_id: chat.id.0,
+                chat_id: chat_id.0,
                 enabled: true,
                 max_duration: None,
             },

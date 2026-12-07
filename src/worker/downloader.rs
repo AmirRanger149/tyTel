@@ -439,13 +439,16 @@ impl MediaDownloader {
         let bytes = tokio::fs::read(source)
             .await
             .map_err(|err| MediaError::permanent(format!("cannot read cookies: {err}")))?;
-        let mut options = tokio::fs::OpenOptions::new();
+        // Create the cookie copy mode 600 on Unix; the std options type
+        // owns the permission bits and converts into the tokio one.
+        let mut options = std::fs::OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
-        // Mode 600: the copy carries cookies and must not be readable
-        // by other users on the host.
-        let _ = std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-        let mut file = options
+        {
+            use std::os::unix::fs::OpenOptionsExt as _;
+            options.mode(0o600);
+        }
+        let mut file = tokio::fs::OpenOptions::from(options)
             .open(&destination)
             .await
             .map_err(|err| MediaError::permanent(format!("cannot copy cookies: {err}")))?;

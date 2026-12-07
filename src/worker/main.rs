@@ -8,8 +8,6 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use teloxide::prelude::*;
-
 use crate::bot::jobs::{JobRequest, DELAYED_KEY, QUEUE_KEY};
 use crate::cache::Database;
 use crate::config::Settings;

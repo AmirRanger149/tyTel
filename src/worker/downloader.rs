@@ -57,7 +57,7 @@ pub fn build_format_selector(
 }
 
 /// A finished download on local disk.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct DownloadedMedia {
     pub path: PathBuf,
     pub title: String,
@@ -442,12 +442,9 @@ impl MediaDownloader {
         let mut options = tokio::fs::OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
-        {
-            // Mode 600: the copy carries cookies and must not be
-            // readable by other users on the host.
-            use std::os::unix::fs::OpenOptionsExt as _;
-            options.mode(0o600);
-        }
+        // Mode 600: the copy carries cookies and must not be readable
+        // by other users on the host.
+        let _ = std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
         let mut file = options
             .open(&destination)
             .await

@@ -185,7 +185,8 @@ impl WorkerContext {
         let sent = send_local_media(&self.bot, ChatId(job.chat_id), MessageId(job.message_id), &output, delivery_type)
             .await
             .map_err(Failure::Telegram)?;
-        let file_id = sent_file_id(&sent, delivery_type).map_err(Failure::Permanent)?;
+        let file_id = sent_file_id(&sent, delivery_type)
+            .map_err(|err| Failure::Permanent(err.to_owned()))?;
         self.db
             .store_cached(&job.url, &job.quality, &file_id, delivery_type)
             .map_err(|err| Failure::Permanent(format!("cannot store cache entry: {err}")))?;

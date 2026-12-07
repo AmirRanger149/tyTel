@@ -23,48 +23,58 @@ use crate::messages;
 ///
 /// Only `UpdateKind::Message` reaches this handler, matching the
 /// previous bot: an edited message is not a new download request.
-pub async fn handle_message(bot: Bot, message: Message, state: Arc<AppState>) {
+pub async fn handle_message(
+    bot: Bot,
+    message: Message,
+    state: Arc<AppState>,
+) -> Result<(), std::convert::Infallible> {
     let Some(mut group) = GroupMessage::parse(&message) else {
-        return;
+        return Ok(());
     };
     let own_username = state.username();
     if addressed_to_other_bot(&group.text, &own_username) {
-        return;
+        return Ok(());
     }
     let settings = match guard(&state.db, &group).await {
         Ok(Some(settings)) => settings,
-        Ok(None) => return,
+        Ok(None) => return Ok(()),
         Err(err) => {
             tracing::error!(
                 event = "group_settings_failed",
                 chat_id = group.chat_id.0,
                 "could not load group settings, ignoring message: {err}"
             );
-            return;
+            return Ok(());
         }
     };
     group.settings = settings.clone();
 
     if settings_commands::handle_settings_command(&bot, &message, &group, &settings, &state).await {
-        return;
+        return Ok(());
     }
     if !settings.enabled {
         // Guarded earlier, but keep the invariant local too.
-        return;
+        return Ok(());
     }
     links::handle_links(&bot, &group, &settings, &state).await;
+    Ok(())
 }
 
 /// Entry point for one callback-query update.
-pub async fn handle_callback(bot: Bot, callback: CallbackQuery, state: Arc<AppState>) {
+pub async fn handle_callback(
+    bot: Bot,
+    callback: CallbackQuery,
+    state: Arc<AppState>,
+) -> Result<(), std::convert::Infallible> {
     let Some(data) = callback.data.as_deref() else {
-        return;
+        return Ok(());
     };
     if !data.starts_with(crate::bot::keyboard::QUALITY_CALLBACK_PREFIX) {
-        return;
+        return Ok(());
     }
     let ctx = state.context();
     quality::handle_quality_selection(&bot, &callback, &ctx).await;
+    Ok(())
 }
 
 /// Text for commands nothing claimed. Kept here so the fallback and the

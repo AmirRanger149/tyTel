@@ -60,12 +60,19 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     );
     state.set_me(me);
 
-    let handler = Update::filter_message()
+    // Endpoints return `Result<(), Infallible>`: handler failures are
+    // handled where they happen (so a Telegram redelivery can never
+    // duplicate a download), and the error type must be explicit for
+    // the dispatcher.
+    let handler = dptree::entry()
         .branch(
             Update::filter_callback_query()
                 .endpoint(handlers::handle_callback),
         )
-        .endpoint(handlers::handle_message);
+        .branch(
+            Update::filter_message()
+                .endpoint(handlers::handle_message),
+        );
 
     let mut dispatcher = Dispatcher::builder(bot, handler)
         .dependencies(dptree::deps![state])

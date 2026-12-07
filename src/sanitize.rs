@@ -77,7 +77,9 @@ pub fn sanitize_message(message: &str, sensitive_values: &[String]) -> String {
             text = text.replace(value.as_str(), "[redacted]");
         }
     }
-    text = URL_RE.replace_all(&text, |caps: &Captures<'_>| sanitize_url_text(&caps[0]));
+    text = URL_RE
+        .replace_all(&text, |caps: &Captures<'_>| sanitize_url_text(&caps[0]))
+        .into_owned();
     text = AUTHORIZATION_RE
         .replace_all(&text, "Authorization: [redacted]")
         .into_owned();

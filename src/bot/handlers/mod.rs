@@ -52,7 +52,7 @@ pub async fn handle_message(bot: Bot, message: Message, state: Arc<AppState>) {
         // Guarded earlier, but keep the invariant local too.
         return;
     }
-    links::handle_links(&bot, &message, &group, &settings, &state).await;
+    links::handle_links(&bot, &group, &settings, &state).await;
 }
 
 /// Entry point for one callback-query update.

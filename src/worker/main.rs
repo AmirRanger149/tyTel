@@ -76,7 +76,9 @@ async fn run_jobs(
     redis: &mut redis::aio::ConnectionManager,
     last_update_check: &mut std::time::Instant,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let mut semaphore = tokio::sync::Semaphore::new(context.settings.worker_concurrency);
+    let semaphore = Arc::new(tokio::sync::Semaphore::new(
+        context.settings.worker_concurrency,
+    ));
     let mut running: Vec<tokio::task::JoinHandle<()>> = Vec::new();
     let heartbeat = heartbeat_path(&context.settings);
     loop {
@@ -91,7 +93,8 @@ async fn run_jobs(
         }
 
         // Claim one concurrency slot, then wait briefly for a job.
-        let Ok(permit) = semaphore.acquire().await else {
+        let permit = Arc::clone(&semaphore).acquire_owned().await;
+        let Ok(permit) = permit else {
             return Ok(());
         };
         let job = match pop_job(redis).await {

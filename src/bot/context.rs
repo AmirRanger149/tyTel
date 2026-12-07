@@ -44,9 +44,13 @@ impl GroupMessage {
             return None;
         }
         let text = message.text().or_else(|| message.caption())?.to_owned();
+        let chat_id = chat.id;
+        // `Message::from` is a deprecated getter in teloxide 0.13; the
+        // field is the supported accessor.
+        let from_id = message.from.as_ref().map(|user| user.id.0).unwrap_or(0);
         Some(Self {
-            chat_id: chat.id,
-            from_id: message.from().map(|user| user.id.0).unwrap_or(0),
+            chat_id,
+            from_id,
             chat,
             message_id: message.id,
             text,

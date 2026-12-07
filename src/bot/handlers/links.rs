@@ -4,7 +4,6 @@
 //! carries a one-shot Redis token (`crate::pending`).
 
 use teloxide::requests::Requester;
-use teloxide::types::Message;
 use teloxide::Bot;
 
 use crate::bot::context::{command_token, GroupMessage};
@@ -28,7 +27,6 @@ pub fn is_command(text: &str) -> bool {
 /// Handle a non-command group message.
 pub async fn handle_links(
     bot: &Bot,
-    message: &Message,
     group: &GroupMessage,
     settings: &GroupSettings,
     state: &AppState,

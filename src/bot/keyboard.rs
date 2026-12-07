@@ -2,6 +2,9 @@
 
 use teloxide::types::{InlineKeyboardButton, InlineKeyboardMarkup};
 
+#[cfg(test)]
+use teloxide::types::InlineKeyboardButtonKind;
+
 use crate::url_utils::VIDEO_HEIGHTS;
 
 /// Callback-data prefix for selection buttons.
@@ -83,6 +86,14 @@ pub fn parse_quality_callback(data: &str) -> Option<QualitySelection> {
 mod tests {
     use super::*;
 
+    /// Callback data of one button (teloxide 0.13 nests it in the kind).
+    fn callback_data(button: &InlineKeyboardButton) -> &str {
+        match &button.kind {
+            InlineKeyboardButtonKind::CallbackData(data) => data,
+            other => panic!("not a callback button: {other:?}"),
+        }
+    }
+
     #[test]
     fn keyboard_offers_each_height_within_callback_limit() {
         let keyboard = quality_keyboard("abcdef012345");
@@ -90,7 +101,7 @@ mod tests {
         let texts: Vec<&str> = row.iter().map(|button| button.text.as_str()).collect();
         assert_eq!(texts, vec!["1080p", "720p", "480p", "360p"]);
         for button in row {
-            let data = button.callback_data.as_deref().expect("callback data");
+            let data = callback_data(button);
             assert!(data.starts_with("tyq:abcdef012345:"), "{data}");
             assert!(data.len() <= MAX_CALLBACK_BYTES, "{data}");
         }
@@ -102,10 +113,7 @@ mod tests {
         assert_eq!(keyboard.inline_keyboard.len(), 2);
         let audio_row = &keyboard.inline_keyboard[1];
         assert_eq!(audio_row.len(), 1);
-        assert_eq!(
-            audio_row[0].callback_data.as_deref(),
-            Some("tyq:abcdef012345:audio")
-        );
+        assert_eq!(callback_data(&audio_row[0]), "tyq:abcdef012345:audio");
         assert!(audio_row[0].text.contains("آهنگ"));
     }
 

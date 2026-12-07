@@ -26,7 +26,7 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 use tokio::process::Command;
 
 use crate::config::Settings;
-use crate::errors::{classify_message, is_photo_post_error, MediaError, MediaErrorKind};
+use crate::errors::{classify_message, is_photo_post_error, MediaError};
 use crate::sanitize::sanitize_message;
 use crate::url_utils::{instagram_format, is_instagram_url, video_format, DEFAULT_VIDEO_HEIGHT};
 
@@ -67,6 +67,7 @@ pub struct DownloadedMedia {
 
 /// Values of the `--print-json` line that we rely on.
 #[derive(Debug, Deserialize)]
+#[allow(dead_code)] // fields exist for the JSON contract, not every one is read
 struct InfoLine {
     #[serde(default)]
     duration: Option<f64>,
@@ -443,7 +444,9 @@ impl MediaDownloader {
         options.write(true).create_new(true);
         #[cfg(unix)]
         {
-            use std::os::unix::fs::OpenOptionsExt;
+            // Mode 600: the copy carries cookies and must not be
+            // readable by other users on the host.
+            use std::os::unix::fs::OpenOptionsExt as _;
             options.mode(0o600);
         }
         let mut file = options

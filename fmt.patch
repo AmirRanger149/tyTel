@@ -1,68 +1,22 @@
 diff --git a/clippy-report.txt b/clippy-report.txt
 deleted file mode 100644
-index ed8f7b1..0000000
+index e6c06a7..0000000
 --- a/clippy-report.txt
 +++ /dev/null
-@@ -1,59 +0,0 @@
+@@ -1,13 +0,0 @@
 -    Updating crates.io index
 -    Checking tytel v0.2.0 (/home/runner/work/tyTel/tyTel)
--error[E0277]: the trait bound `worker::downloader::MediaDownloader: std::process::Termination` is not satisfied
--   --> src/worker/downloader.rs:653:25
+-error: function `output_template_stays_inside_the_job_directory` is never used
+-   --> src/worker/downloader.rs:791:8
 -    |
--652 |     #[test]
--    |     ------- in this attribute macro expansion
--653 |     fn downloading() -> MediaDownloader {
--    |                         ^^^^^^^^^^^^^^^ unsatisfied trait bound
+-791 |     fn output_template_stays_inside_the_job_directory() {
+-    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 -    |
--help: the trait `std::process::Termination` is not implemented for `worker::downloader::MediaDownloader`
--   --> src/worker/downloader.rs:147:1
--    |
--147 | pub struct MediaDownloader {
--    | ^^^^^^^^^^^^^^^^^^^^^^^^^^
--note: required by a bound in `test::assert_test_result`
--   --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/test/src/lib.rs:259:0
+-    = note: `-D dead-code` implied by `-D warnings`
+-    = help: to override `-D warnings` add `#[expect(dead_code)]` or `#[allow(dead_code)]`
 -
--error[E0308]: mismatched types
--   --> src/worker/downloader.rs:697:13
--    |
--693 |         let arguments = downloader.arguments(
--    |                                    --------- arguments to this method are incorrect
--...
--697 |             &build_format_selector("https://www.youtube.com/watch?v=abc", false, 360),
--    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `&str`, found `&Result<String, String>`
--    |
--    = note: expected reference `&str`
--               found reference `&std::result::Result<std::string::String, std::string::String>`
--note: method defined here
--   --> src/worker/downloader.rs:221:8
--    |
--221 |     fn arguments(
--    |        ^^^^^^^^^
--...
--226 |         selector: &str,
--    |         --------------
--
--error[E0277]: can't compare `std::string::String` with `std::result::Result<std::string::String, std::string::String>`
--   --> src/worker/downloader.rs:704:9
--    |
--704 |         assert_eq!(arguments[format_index + 1], video_format(360));
--    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no implementation for `std::string::String == std::result::Result<std::string::String, std::string::String>`
--    |
--    = help: the trait `std::cmp::PartialEq<std::result::Result<std::string::String, std::string::String>>` is not implemented for `std::string::String`
--    = help: `std::string::String` implements trait `std::cmp::PartialEq<Rhs>`:
--              std::cmp::PartialEq<&str>
--              std::cmp::PartialEq<bytes::bytes::Bytes>
--              std::cmp::PartialEq<bytes::bytes_mut::BytesMut>
--              std::cmp::PartialEq<http::header::value::HeaderValue>
--              std::cmp::PartialEq<http::uri::authority::Authority>
--              std::cmp::PartialEq<http::uri::path::PathAndQuery>
--              std::cmp::PartialEq<serde_json::Value>
--              std::cmp::PartialEq<std::borrow::Cow<'_, str>>
--            and 7 others
--
--Some errors have detailed explanations: E0277, E0308.
--For more information about an error, try `rustc --explain E0277`.
--error: could not compile `tytel` (lib test) due to 3 previous errors
+-error: could not compile `tytel` (lib test) due to 1 previous error
+-warning: build failed, waiting for other jobs to finish...
 diff --git a/test-report.txt b/test-report.txt
 deleted file mode 100644
 index 554cf6b..0000000

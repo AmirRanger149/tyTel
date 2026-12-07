@@ -1,1 +1,89 @@
-clippy failed with status 101; tests skipped
+   Compiling tytel v0.2.0 (/home/runner/work/tyTel/tyTel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.40s
+     Running unittests src/lib.rs (target/debug/build/tytel/cba4f999d1b4e575/out/tytel-cba4f999d1b4e575)
+
+running 75 tests
+test bot::context::tests::command_tokens_strip_the_bot_suffix ... ok
+test bot::context::tests::commands_for_other_bots_are_detected ... ok
+test bot::context::tests::disabled_groups_keep_control_commands ... ok
+test bot::context::tests::group_message_requires_group_and_text ... ok
+test bot::handlers::tests::unknown_command_text_matches_settings_handlers ... ok
+test bot::jobs::tests::attempts_keys_differ_per_message_and_quality ... ok
+test bot::jobs::tests::json_field_names_are_the_wire_contract ... ok
+test bot::keyboard::tests::keyboard_has_audio_button_below_the_qualities ... ok
+test bot::jobs::tests::json_round_trip ... ok
+test bot::keyboard::tests::valid_and_invalid_callback_data ... ok
+test bot::keyboard::tests::keyboard_offers_each_height_within_callback_limit ... ok
+test cache::tests::effective_duration_is_clamped_by_global_limit ... ok
+test cache::tests::sqlite_uses_wal_and_busy_timeout ... ok
+test cache::tests::legacy_audio_only_column_is_tolerated ... ok
+test errors::tests::authentication_and_permanent_errors_do_not_retry ... ok
+test errors::tests::authentication_is_detected_separately ... ok
+test cache::tests::group_settings_default_and_persist ... ok
+test errors::tests::instagram_photo_post_errors ... ok
+test errors::tests::io_errors_are_only_retried_when_transient ... ok
+test errors::tests::media_error_kinds_control_retries ... ok
+test cache::tests::cache_is_scoped_by_url_and_quality ... ok
+test errors::tests::user_errors_match_the_failure_kind ... ok
+test log::tests::civil_conversion_matches_known_dates ... ok
+test log::tests::timestamp_has_iso_shape ... ok
+test pending::tests::json_round_trip ... ok
+test pending::tests::key_layout_is_stable ... ok
+test pending::tests::tokens_are_twelve_hex_characters ... ok
+test rate_limit::tests::current_window_is_plausible ... ok
+test rate_limit::tests::windows_advance_once_per_minute ... ok
+test redis_client::tests::lock_keys_are_stable_and_distinct ... ok
+test redis_durability::tests::clocks_are_sane ... ok
+test redis_durability::tests::marker_ttl_exceeds_timeout ... ok
+test errors::tests::instagram_checkpoint_and_rate_limit ... ok
+test errors::tests::only_transient_errors_retry ... ok
+test cache::tests::stale_cache_entry_can_be_replaced_and_deleted ... ok
+test telegram::tests::chat_errors_are_separated_from_media_errors ... ok
+test telegram::tests::reply_parameters_allow_missing_target ... ok
+test telegram::tests::sent_file_id_requires_matching_media ... ok
+test url_utils::tests::bare_media_links_and_persian_punctuation ... ok
+test url_utils::tests::cache_quality_per_height ... ok
+test url_utils::tests::embed_and_live_are_supported ... ok
+test url_utils::tests::extracts_and_normalizes_youtube_variants ... ok
+test url_utils::tests::ignores_non_urls_and_unsupported_domains ... ok
+test url_utils::tests::instagram_format_is_tolerant_of_missing_metadata ... ok
+test url_utils::tests::instagram_posts_reels_tv_and_stories ... ok
+test url_utils::tests::instagram_url_detection ... ok
+test url_utils::tests::parse_video_height_round_trips ... ok
+test url_utils::tests::rejects_instagram_profiles_and_lookalikes ... ok
+test url_utils::tests::rejects_youtube_playlist_channel_and_lookalikes ... ok
+test url_utils::tests::video_format_caps_height ... ok
+test worker::compressor::tests::default_height_is_in_the_ladder ... ok
+test worker::compressor::tests::ladder_rejects_unknown_heights ... ok
+test worker::compressor::tests::ladder_starts_at_chosen_quality_and_steps_down ... ok
+test worker::downloader::tests::audio_jobs_extract_mp3_instead_of_merging_video ... ok
+test worker::downloader::tests::duration_and_shape_limits ... ok
+test worker::downloader::tests::info_line_parses_yt_dlp_json ... ok
+test worker::downloader::tests::output_template_stays_inside_the_job_directory ... ok
+test worker::downloader::tests::photo_posts_and_format_errors_classify ... ok
+test worker::downloader::tests::progress_lines_are_recognised ... ok
+test worker::downloader::tests::proxy_and_cookies_come_before_the_url_separator ... ok
+test worker::downloader::tests::safety_options_are_passed_to_yt_dlp ... ok
+test worker::downloader::tests::selected_height_changes_the_format_selector ... ok
+test worker::downloader::tests::selectors_match_the_documented_chains ... ok
+test worker::downloader::tests::the_url_is_the_only_positional_argument ... ok
+test worker::selfcheck::tests::http_only_prefixed_lines_are_cookies ... ok
+test worker::selfcheck::tests::instagram_session_is_detected_by_name_and_domain ... ok
+test worker::selfcheck::tests::netscape_header_detection ... ok
+test worker::selfcheck::tests::non_session_instagram_cookies_do_not_count ... ok
+test worker::selfcheck::tests::which_finds_a_known_binary ... ok
+test worker::tasks::tests::attempts_prefix_is_documented ... ok
+test worker::tasks::tests::retry_backoff_doubles ... ok
+test worker::tasks::tests::three_attempts_maximum ... ok
+test sanitize::tests::keeps_plain_video_urls_readable ... ok
+test sanitize::tests::empty_secret_list_is_harmless ... ok
+test sanitize::tests::redacts_credentials_cookies_paths_and_queries ... ok
+
+test result: ok. 75 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running unittests src/main.rs (target/debug/build/tytel/d030c314e40e2d07/out/tytel-d030c314e40e2d07)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

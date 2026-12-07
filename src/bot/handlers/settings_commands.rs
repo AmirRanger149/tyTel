@@ -6,7 +6,10 @@
 //! * malformed commands answer «کامند یافت نشد!» and nothing else;
 //! * `/status duration N` accepts 30 up to the global limit.
 
-use teloxide::prelude::*;
+use teloxide::requests::Requester;
+use teloxide::types::UserId;
+use teloxide::Bot;
+use teloxide::types::Message;
 
 use crate::bot::context::{command_token, is_admin, GroupMessage};
 use crate::bot::state::AppState;

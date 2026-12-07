@@ -7,5 +7,6 @@
 pub mod context;
 pub mod handlers;
 pub mod jobs;
+pub mod keyboard;
 pub mod main;
 pub mod state;

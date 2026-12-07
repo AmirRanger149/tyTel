@@ -24,12 +24,12 @@ jobs:
           status=$?
           echo "$status"
           test -s fmt.patch && echo "PATCH_PRESENT"
-      - name: Upload rustfmt patch
-        uses: actions/upload-artifact@v4
-        with:
-          name: fmt-patch
-          path: fmt.patch
-          if-no-files-found: ignore
+      - name: Publish rustfmt patch
+        run: |
+          if [ -s fmt.patch ]; then
+            base64 -w0 fmt.patch > fmt.patch.b64
+            echo "::error title=rustfmt.patch::$(cat fmt.patch.b64 | head -c 60000)"
+          fi
       - name: Format check
         continue-on-error: true
         run: cargo fmt --all -- --check

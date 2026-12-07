@@ -16,7 +16,6 @@
 //! * output filenames are restricted to safe ASCII, so shell and
 //!   filesystem edge cases cannot reach the upload step.
 
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 

@@ -3,7 +3,9 @@
 //! Nothing is queued until the sender taps a button; the prompt
 //! carries a one-shot Redis token (`crate::pending`).
 
-use teloxide::prelude::*;
+use teloxide::requests::Requester;
+use teloxide::types::Message;
+use teloxide::Bot;
 
 use crate::bot::context::{command_token, GroupMessage};
 use crate::bot::keyboard::quality_keyboard;

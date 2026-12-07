@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use tokio::process::Command;
 
 use crate::errors::{classify_message, MediaError, MediaErrorKind};
-use crate::url_utils::{DEFAULT_VIDEO_HEIGHT, VIDEO_HEIGHTS};
+use crate::url_utils::VIDEO_HEIGHTS;
 
 pub struct MediaCompressor {
     size_limit_bytes: u64,
@@ -218,6 +218,7 @@ mod tests {
 
     #[test]
     fn default_height_is_in_the_ladder() {
-        assert!(MediaCompressor::compression_heights(DEFAULT_VIDEO_HEIGHT).is_ok());
+        let default = crate::url_utils::DEFAULT_VIDEO_HEIGHT;
+        assert!(MediaCompressor::compression_heights(default).is_ok());
     }
 }

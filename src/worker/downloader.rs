@@ -788,6 +788,7 @@ mod tests {
         );
     }
 
+    #[test]
     fn output_template_stays_inside_the_job_directory() {
         let template = output_template(Path::new("/data/tmp/job-1"));
         assert!(template.starts_with("/data/tmp/job-1/"), "{template}");

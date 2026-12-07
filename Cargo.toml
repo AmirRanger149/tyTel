@@ -2,7 +2,9 @@
 name = "tytel"
 version = "0.2.0"
 edition = "2021"
-rust-version = "1.80"
+# Builds track current stable (see rust-toolchain.toml): recent
+# dependencies such as idna_adapter require edition 2024 support.
+rust-version = "1.85"
 description = "Multi-group Telegram bot that replies with media from YouTube and Instagram links"
 license = "MIT"
 publish = false

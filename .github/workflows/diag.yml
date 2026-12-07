@@ -1,34 +1,26 @@
+# Interim build-feedback worker (removed once the rewrite is verified).
+# Runs the project's own scripts so there is no shell/YAML quoting
+# between the toolchain and the files they read.
 name: DIAG
 on: [workflow_dispatch, push]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: diag-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
       - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Build
-        run: |
-          set +e
-          cargo clippy --all-targets -- -D warnings > /tmp/clippy.txt 2>&1
-          sed -i 's/\x1b\[[0-9;]*m//g; s/\x1b(B//g' /tmp/clippy.txt
-          true
-      - name: Annotate errors
-        if: always()
-        run: |
-          python3 - <<'PY'
-          import re
-          text = open('/tmp/clippy.txt').read()
-          blocks = re.split(r'\n(?=error\[|error:)', text)
-          for block in blocks:
-              if not block.startswith('error'):
-                  continue
-              lines = [line.rstrip() for line in block.splitlines()]
-              # Drop the last (blank or summary) lines.
-              while lines and not lines[-1].strip():
-                  lines.pop()
-              body = '\n'.join(lines[:24])
-              body = body.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
-              print(f'::error title=compile::{body}')
-          PY
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2.9.3
+      - name: Run build and publish feedback
+        run: bash scripts/ci-feedback.sh

@@ -1,4 +1,4 @@
 [toolchain]
-# Pinned for reproducible CI builds; matches rust-version in Cargo.toml.
-channel = "1.80"
+# Builds track current stable; recent dependencies need edition 2024.
+channel = "stable"
 components = ["rustfmt", "clippy"]

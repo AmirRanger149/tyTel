@@ -1,0 +1,13 @@
+# One-shot check: the Dockerfile's `--locked` release build must succeed
+# against the committed Cargo.lock.
+name: Docker check
+on: [workflow_dispatch, push]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        run: docker build -t tytel:check .

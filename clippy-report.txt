@@ -9,4 +9,4 @@
       Adding teloxide v0.13.0 (available: v0.17.0)
       Adding thiserror v1.0.69 (available: v2.0.21)
     Checking tytel v0.2.0 (/home/runner/work/tyTel/tyTel)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.10s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.35s

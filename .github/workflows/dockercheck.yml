@@ -1,5 +1,5 @@
-# One-shot check: the Dockerfile's `--locked` release build must succeed
-# against the committed Cargo.lock.
+# One-shot check: the Dockerfile's `--locked` release build must produce a
+# working image with the expected runtime tools.
 name: Docker check
 on: [workflow_dispatch, push]
 
@@ -11,21 +11,34 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - name: Build image
         run: docker build -t tytel:check .
-      - name: Verify the binary and its roles
+      - name: Verify image contents
         run: |
-          set -x
-          # The build stage warms the dependency cache with a stub
-          # binary; make sure the final layer replaced it.
-          test "$(docker run --rm --entrypoint id tytel:check -u)" = "10001"
-          docker run --rm --entrypoint tytel tytel:check --help 2>&1 | head -5 || true
+          # Non-root runtime user.
+          uid=$(docker run --rm --entrypoint id tytel:check -u)
+          echo "uid=$uid"
+          test "$uid" = "10001"
+
+          # Runtime tools the worker shells out to.
+          docker run --rm --entrypoint sh tytel:check -c \
+            'yt-dlp --version && ffmpeg -version | head -1 && ffprobe -version | head -1 && deno --version | head -1'
+
+          # The real binary must be in place, not the dependency-cache stub:
+          # an unknown role is rejected with exit code 2 and the role names
+          # are listed in the message.
           set +e
-          docker run --rm --entrypoint tytel tytel:check run-nothing 2>&1
+          out=$(docker run --rm --entrypoint tytel tytel:check run-nothing 2>&1)
           code=$?
-          echo "unknown-role exit: $code"
           set -e
-          test "$code" -eq 2
+          echo "$out"
+          test "$code" = "2"
+          case "$out" in *"unknown role"*) ;; *) echo "stub binary?"; exit 1;; esac
+
+          # `bot` must reach configuration parsing (missing BOT_TOKEN),
+          # not fall over before it.
           set +e
-          docker run --rm --entrypoint tytel tytel:check bot 2>&1 | head -5
-          echo "bot exit: $?"
+          out=$(docker run --rm --entrypoint tytel tytel:check bot 2>&1)
+          code=$?
           set -e
-          docker run --rm --entrypoint sh tytel:check -c 'yt-dlp --version; ffmpeg -version | head -1; deno --version | head -1; test -x /usr/local/bin/tytel && echo BINARY_OK' 
+          echo "$out"
+          test "$code" = "1"
+          case "$out" in *"BOT_TOKEN"*) ;; *) echo "unexpected startup error"; exit 1;; esac

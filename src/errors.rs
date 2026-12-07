@@ -244,6 +244,9 @@ pub fn classify_message(message: &str) -> MediaError {
     if is_photo_post_error(message) {
         return MediaError::photo_post(message.to_owned());
     }
+    // `is_retryable_message` is the single source of truth; keeping the
+    // two in agreement means a message the worker would retry is never
+    // classified as permanent (which would also skip the retry budget).
     if is_retryable_message(message) {
         return MediaError::transient(message.to_owned());
     }

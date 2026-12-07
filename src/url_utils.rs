@@ -60,7 +60,10 @@ fn domain_matches(hostname: &str, domain: &str) -> bool {
 /// domains are all rejected.
 #[must_use]
 pub fn normalize_url(raw_url: &str) -> Option<String> {
-    let candidate = raw_url.trim().trim_end_matches(TRAILING_PUNCTUATION);
+    let candidate = raw_url.trim();
+    let candidate = candidate
+        .trim_end_matches(|ch: char| TRAILING_PUNCTUATION.contains(ch))
+        .trim_end();
     let candidate = if candidate.to_ascii_lowercase().starts_with("http://")
         || candidate.to_ascii_lowercase().starts_with("https://")
     {

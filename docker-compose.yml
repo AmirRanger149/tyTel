@@ -39,13 +39,22 @@ x-app: &app
 services:
   bot:
     <<: *app
-    command: sh -c "python -m pip install --upgrade 'yt-dlp[default]' && exec python -m bot.main"
+    command: ["tytel", "bot"]
 
   worker:
     <<: *app
-    command: sh -c "python -m pip install --upgrade 'yt-dlp[default]' && exec arq worker.settings.WorkerSettings"
+    command: ["tytel", "worker"]
     healthcheck:
-      test: ["CMD", "arq", "--check", "worker.settings.WorkerSettings"]
+      # The job loop touches /data/worker-heartbeat; a stale file means
+      # the worker is hung or dead.
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import os, sys, time
+          path = "/data/worker-heartbeat"
+          sys.exit(0 if os.path.exists(path) and time.time() - os.stat(path).st_mtime < 120 else 1)
       interval: 30s
       timeout: 10s
       retries: 3

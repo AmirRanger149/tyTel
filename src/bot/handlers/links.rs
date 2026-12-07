@@ -12,8 +12,10 @@ use crate::bot::keyboard::quality_keyboard;
 use crate::bot::state::AppState;
 use crate::cache::GroupSettings;
 use crate::messages;
+use crate::telegram::reply_text;
 use crate::pending::{store_pending_download, PendingDownload};
 use crate::rate_limit::{current_window, RateLimiter};
+use teloxide::payloads::SendMessageSetters;
 use crate::url_utils::{contains_url, extract_urls};
 
 /// True when the message is a command rather than link content, so the
@@ -40,7 +42,7 @@ pub async fn handle_links(
     let urls = extract_urls(&group.text);
     if urls.is_empty() {
         if contains_url(&group.text) {
-            let _ = message.reply(bot, messages::UNSUPPORTED).await;
+            let _ = reply_text(bot, group.chat_id, group.message_id, messages::UNSUPPORTED).await;
         }
         return;
     }
@@ -65,7 +67,7 @@ pub async fn handle_links(
             Ok(true) => {}
             Ok(false) => {
                 if !rate_notice_sent {
-                    let _ = message.reply(bot, messages::RATE_LIMITED).await;
+                    let _ = reply_text(bot, group.chat_id, group.message_id, messages::RATE_LIMITED).await;
                     rate_notice_sent = true;
                 }
                 continue;
@@ -78,7 +80,7 @@ pub async fn handle_links(
                     "rate limit store failed: {err}"
                 );
                 if !rate_notice_sent {
-                    let _ = message.reply(bot, messages::QUEUE_ERROR).await;
+                    let _ = reply_text(bot, group.chat_id, group.message_id, messages::QUEUE_ERROR).await;
                     rate_notice_sent = true;
                 }
                 continue;
@@ -95,8 +97,12 @@ pub async fn handle_links(
         let ttl = state.settings.quality_prompt_ttl_seconds;
         match store_pending_download(&mut *redis, &pending, ttl).await {
             Ok(token) => {
-                let prompt = message
-                    .reply(bot, messages::QUALITY_PROMPT)
+                let prompt = bot
+                    .send_message(group.chat_id, messages::QUALITY_PROMPT)
+                    .reply_parameters(
+                        teloxide::types::ReplyParameters::new(group.message_id)
+                            .allow_sending_without_reply(),
+                    )
                     .reply_markup(quality_keyboard(&token))
                     .await;
                 if let Err(err) = prompt {
@@ -119,6 +125,6 @@ pub async fn handle_links(
         }
     }
     if queue_failed {
-        let _ = message.reply(bot, messages::QUEUE_ERROR).await;
+        let _ = reply_text(bot, group.chat_id, group.message_id, messages::QUEUE_ERROR).await;
     }
 }

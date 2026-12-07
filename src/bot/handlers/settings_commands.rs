@@ -6,15 +6,14 @@
 //! * malformed commands answer «کامند یافت نشد!» and nothing else;
 //! * `/status duration N` accepts 30 up to the global limit.
 
-use teloxide::requests::Requester;
-use teloxide::types::UserId;
+use teloxide::types::{Message, UserId};
 use teloxide::Bot;
-use teloxide::types::Message;
 
 use crate::bot::context::{command_token, is_admin, GroupMessage};
 use crate::bot::state::AppState;
 use crate::cache::GroupSettings;
 use crate::messages;
+use crate::telegram::reply_text;
 
 /// Handle a settings command. Returns `true` when the message was one
 /// of the settings commands (handled or deliberately answered), so the
@@ -51,7 +50,7 @@ pub async fn handle_settings_command(
 }
 
 async fn reply(message: &Message, bot: &Bot, text: impl Into<String>) {
-    let _ = message.reply(bot, text.into()).await;
+    let _ = reply_text(bot, message.chat.id, message.id, text).await;
 }
 
 async fn require_admin(bot: &Bot, message: &Message, group: &GroupMessage) -> bool {

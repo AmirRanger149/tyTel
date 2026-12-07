@@ -12,6 +12,24 @@ fn reply_to(message_id: MessageId) -> ReplyParameters {
     ReplyParameters::new(message_id).allow_sending_without_reply()
 }
 
+/// Reply in a chat, tolerating deletion of the message being replied to.
+///
+/// teloxide 0.13 has no `Message::reply` convenience method, so the
+/// reply parameters are built explicitly here and reused everywhere.
+///
+/// # Errors
+/// Returns [`teloxide::RequestError`] for send failures.
+pub async fn reply_text(
+    bot: &Bot,
+    chat_id: ChatId,
+    message_id: MessageId,
+    text: impl Into<String>,
+) -> Result<Message, teloxide::RequestError> {
+    bot.send_message(chat_id, text)
+        .reply_parameters(reply_to(message_id))
+        .await
+}
+
 /// Send media already stored on Telegram's side (`file_id` reuse).
 ///
 /// # Errors
@@ -119,6 +137,13 @@ pub fn is_bad_media_error(error: &teloxide::RequestError) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reply_parameters_allow_missing_target() {
+        let parameters = reply_to(MessageId(5));
+        assert_eq!(parameters.message_id, MessageId(5));
+        assert_eq!(parameters.allow_sending_without_reply, Some(true));
+    }
 
     #[test]
     fn chat_errors_are_separated_from_media_errors() {

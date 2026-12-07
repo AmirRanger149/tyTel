@@ -14,7 +14,9 @@
 //! * a "requested format is not available" failure is retried exactly
 //!   once with the unconstrained `best` selector inside the same job;
 //! * output filenames are restricted to safe ASCII, so shell and
-//!   filesystem edge cases cannot reach the upload step.
+//!   filesystem edge cases cannot reach the upload step;
+//! * warnings are kept on stderr on purpose: yt-dlp prints failures as
+//!   `ERROR:` lines, and classification needs their wording.
 
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -227,7 +229,6 @@ impl MediaDownloader {
         let mut command = Command::new("yt-dlp");
         command
             .arg("--no-playlist")
-            .arg("--no-warnings")
             .arg("--print-json")
             .arg("--no-simulate")
             .arg("--restrict-filenames")

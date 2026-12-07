@@ -24,6 +24,17 @@ use crate::worker::tasks::{previous_attempts, schedule_retry, JobOutcome, Worker
 /// quiet.
 const MAINTENANCE_TICK: Duration = Duration::from_secs(1);
 
+/// File touched by the job loop; the container healthcheck reads its
+/// mtime, so a hung or dead loop is visible to orchestration.
+#[must_use]
+pub fn heartbeat_path(settings: &Settings) -> std::path::PathBuf {
+    settings
+        .database_path
+        .parent()
+        .unwrap_or_else(|| std::path::Path::new("."))
+        .join("worker-heartbeat")
+}
+
 /// Run the worker until Ctrl-C / SIGTERM.
 ///
 /// # Errors
@@ -67,8 +78,10 @@ async fn run_jobs(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut semaphore = tokio::sync::Semaphore::new(context.settings.worker_concurrency);
     let mut running: Vec<tokio::task::JoinHandle<()>> = Vec::new();
+    let heartbeat = heartbeat_path(&context.settings);
     loop {
         draining(&mut running);
+        let _ = tokio::fs::write(&heartbeat, b"alive").await;
         if let Err(err) = drain_delayed(context, redis).await {
             tracing::warn!(event = "delayed_drain_failed", "delayed set: {err}");
         }
@@ -91,6 +104,7 @@ async fn run_jobs(
         };
         let context = Arc::clone(context);
         let redis_url = context.settings.redis_url.clone();
+        let job_timeout = Duration::from_secs(context.settings.job_timeout_seconds);
         running.push(tokio::spawn(async move {
             let mut job_redis = match crate::redis_client::connect(&redis_url).await {
                 Ok(connection) => connection,
@@ -100,14 +114,36 @@ async fn run_jobs(
                 }
             };
             let attempt = previous_attempts(&mut job_redis, &job).await + 1;
-            match context.run_job(&mut job_redis, &job, attempt).await {
-                JobOutcome::Done => {}
-                JobOutcome::Retry { attempt } => {
+            let outcome = tokio::time::timeout(
+                job_timeout,
+                context.run_job(&mut job_redis, &job, attempt),
+            )
+            .await;
+            match outcome {
+                Ok(JobOutcome::Done) => {}
+                Ok(JobOutcome::Retry { attempt }) => {
                     if let Err(err) = schedule_retry(&mut job_redis, &job, attempt).await {
                         tracing::error!(
                             event = "retry_schedule_failed",
                             chat_id = job.chat_id,
                             "could not schedule retry: {err}"
+                        );
+                    }
+                }
+                Err(_elapsed) => {
+                    // A job that outlives JOB_TIMEOUT_SECONDS is treated
+                    // like a transient failure so it is retried rather
+                    // than silently lost.
+                    tracing::error!(
+                        event = "job_timeout",
+                        chat_id = job.chat_id,
+                        "job exceeded JOB_TIMEOUT_SECONDS"
+                    );
+                    if let Err(err) = schedule_retry(&mut job_redis, &job, attempt).await {
+                        tracing::error!(
+                            event = "retry_schedule_failed",
+                            chat_id = job.chat_id,
+                            "could not schedule retry after timeout: {err}"
                         );
                     }
                 }

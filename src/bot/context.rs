@@ -8,7 +8,7 @@
 
 use std::sync::Arc;
 
-use teloxide::requests::Request;
+use teloxide::requests::Requester;
 use teloxide::types::{Chat, ChatId, Message, MessageId, UserId};
 
 use crate::cache::{Database, GroupSettings};

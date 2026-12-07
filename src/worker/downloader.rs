@@ -216,6 +216,72 @@ impl MediaDownloader {
         }
     }
 
+    /// Full yt-dlp argument list for one job. Pure so the CLI contract
+    /// (which option, in which position) is covered by tests.
+    fn arguments(
+        &self,
+        url: &str,
+        directory: &Path,
+        audio_only: bool,
+        selector: &str,
+        cookie_file: Option<&Path>,
+    ) -> Vec<String> {
+        let mut arguments: Vec<String> = vec![
+            "--no-playlist",
+            "--print-json",
+            "--no-simulate",
+            "--restrict-filenames",
+            "--socket-timeout",
+            "30",
+            "--retries",
+            "2",
+            "--format",
+            selector,
+            "--output",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+        arguments.push(output_template(directory));
+        arguments.extend(
+            [
+                "--progress-template",
+                "download:{\"stage\":\"download\",\"filename\":\"%(progress.filename)s\"}",
+                "--progress-template",
+                "postprocess:{\"stage\":\"postprocess\"}",
+                "--max-filesize",
+            ]
+            .into_iter()
+            .map(str::to_owned),
+        );
+        arguments.push(self.options.upload_limit_bytes.to_string());
+        arguments.push("--newline".to_owned());
+        if let Some(proxy) = &self.options.proxy_url {
+            arguments.push("--proxy".to_owned());
+            arguments.push(proxy.clone());
+        }
+        if let Some(cookies) = cookie_file {
+            arguments.push("--cookies".to_owned());
+            arguments.push(cookies.display().to_string());
+        }
+        if audio_only {
+            arguments.extend(
+                ["--extract-audio", "--audio-format", "mp3", "--audio-quality", "192K"]
+                    .into_iter()
+                    .map(str::to_owned),
+            );
+        } else {
+            arguments.extend(
+                ["--merge-output-format", "mp4"]
+                    .into_iter()
+                    .map(str::to_owned),
+            );
+        }
+        arguments.push("--".to_owned());
+        arguments.push(url.to_owned());
+        arguments
+    }
+
     /// One yt-dlp invocation. `max_height` is already encoded in
     /// `selector`; it is kept in the signature so the caller cannot mix
     /// up jobs, and is logged for diagnostics.
@@ -230,49 +296,17 @@ impl MediaDownloader {
         selector: &str,
         cookie_file: Option<&Path>,
     ) -> Result<DownloadedMedia, MediaError> {
+        // Every option must precede `--`: optparse (yt-dlp) treats
+        // anything after the separator as a positional URL, so an
+        // appended `--proxy` there would have been downloaded as a
+        // "video" instead of configuring the proxy.
+        let arguments = self.arguments(url, directory, audio_only, selector, cookie_file);
         let mut command = Command::new("yt-dlp");
         command
-            .arg("--no-playlist")
-            .arg("--print-json")
-            .arg("--no-simulate")
-            .arg("--restrict-filenames")
-            .arg("--socket-timeout")
-            .arg("30")
-            .arg("--retries")
-            .arg("2")
-            .arg("--format")
-            .arg(selector)
-            .arg("--output")
-            .arg(output_template(directory))
-            .arg("--progress-template")
-            .arg("download:{\"stage\":\"download\",\"filename\":\"%(progress.filename)s\"}")
-            .arg("--progress-template")
-            .arg("postprocess:{\"stage\":\"postprocess\"}")
-            .arg("--max-filesize")
-            .arg(format!("{}", self.options.upload_limit_bytes))
-            .arg("--newline")
-            .arg("--")
-            .arg(url)
+            .args(&arguments)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-
-        if let Some(proxy) = &self.options.proxy_url {
-            command.arg("--proxy").arg(proxy);
-        }
-        if let Some(cookies) = cookie_file {
-            command.arg("--cookies").arg(cookies);
-        }
-        if audio_only {
-            command
-                .arg("--extract-audio")
-                .arg("--audio-format")
-                .arg("mp3")
-                .arg("--audio-quality")
-                .arg("192K");
-        } else {
-            command.arg("--merge-output-format").arg("mp4");
-        }
         let mut child = command
             .spawn()
             .map_err(|err| MediaError::permanent(format!("cannot run yt-dlp: {err}")))?;
@@ -610,6 +644,135 @@ mod tests {
     }
 
     #[test]
+    fn downloading() -> MediaDownloader {
+        MediaDownloader {
+            options: DownloadOptions {
+                cookies_path: None,
+                proxy_url: None,
+                upload_limit_bytes: 50 * 1024 * 1024,
+            },
+            secrets: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn safety_options_are_passed_to_yt_dlp() {
+        let arguments = downloading().arguments(
+            "https://www.youtube.com/watch?v=abc",
+            Path::new("/data/tmp/job-1"),
+            false,
+            "bv*[height<=?720]+ba/b/best",
+            None,
+        );
+        let joined = arguments.join(" ");
+        assert!(arguments.contains(&"--no-playlist".to_owned()), "{joined}");
+        assert!(arguments.contains(&"--restrict-filenames".to_owned()));
+        assert!(arguments.contains(&"--socket-timeout".to_owned()));
+        assert!(arguments.contains(&"--retries".to_owned()));
+        // The output template stays inside the job directory.
+        let output_index = arguments
+            .iter()
+            .position(|argument| argument == "--output")
+            .expect("--output");
+        assert!(arguments[output_index + 1].starts_with("/data/tmp/job-1/"));
+        // Video jobs merge to mp4 and never extract audio.
+        assert!(arguments.contains(&"mp4".to_owned()));
+        assert!(!arguments.contains(&"--extract-audio".to_owned()));
+        assert!(joined.contains("height<=?720"));
+    }
+
+    #[test]
+    fn selected_height_changes_the_format_selector() {
+        let downloader = downloading();
+        let arguments = downloader.arguments(
+            "https://www.youtube.com/watch?v=abc",
+            Path::new("/tmp/job"),
+            false,
+            &build_format_selector("https://www.youtube.com/watch?v=abc", false, 360),
+            None,
+        );
+        let format_index = arguments
+            .iter()
+            .position(|argument| argument == "--format")
+            .expect("--format");
+        assert_eq!(arguments[format_index + 1], video_format(360));
+        assert!(arguments[format_index + 1].contains("height<=?360"));
+        assert!(!arguments[format_index + 1].contains("720"));
+    }
+
+    #[test]
+    fn audio_jobs_extract_mp3_instead_of_merging_video() {
+        let arguments = downloading().arguments(
+            "https://www.instagram.com/reel/ABC123/",
+            Path::new("/tmp/job"),
+            true,
+            "bestaudio/best",
+            None,
+        );
+        let joined = arguments.join(" ");
+        assert!(joined.contains("--extract-audio --audio-format mp3"));
+        assert!(joined.contains("--audio-quality 192K"));
+        assert!(!joined.contains("--merge-output-format"));
+    }
+
+    #[test]
+    fn proxy_and_cookies_come_before_the_url_separator() {
+        let downloader = MediaDownloader {
+            options: DownloadOptions {
+                cookies_path: None,
+                proxy_url: Some("http://proxy.example:8080".to_owned()),
+                upload_limit_bytes: 50 * 1024 * 1024,
+            },
+            secrets: Vec::new(),
+        };
+        let arguments = downloader.arguments(
+            "https://www.youtube.com/watch?v=abc",
+            Path::new("/tmp/job"),
+            false,
+            "bv*+ba/b",
+            Some(Path::new("/tmp/job/cookies-copy.txt")),
+        );
+        // yt-dlp's parser treats everything after `--` as positional, so
+        // options appended there would be downloaded as URLs.
+        let separator = arguments
+            .iter()
+            .position(|argument| argument == "--")
+            .expect("--");
+        assert_eq!(separator + 2, arguments.len(), "{arguments:?}");
+        assert_eq!(arguments[separator + 1], "https://www.youtube.com/watch?v=abc");
+
+        let proxy = arguments
+            .iter()
+            .position(|argument| argument == "--proxy")
+            .expect("--proxy");
+        assert_eq!(arguments[proxy + 1], "http://proxy.example:8080");
+        assert!(proxy < separator);
+
+        let cookies = arguments
+            .iter()
+            .position(|argument| argument == "--cookies")
+            .expect("--cookies");
+        assert_eq!(arguments[cookies + 1], "/tmp/job/cookies-copy.txt");
+        assert!(cookies < separator);
+    }
+
+    #[test]
+    fn the_url_is_the_only_positional_argument() {
+        let arguments = downloading().arguments(
+            "https://www.youtube.com/watch?v=abc",
+            Path::new("/tmp/job"),
+            false,
+            "bv*+ba/b",
+            None,
+        );
+        let separator = arguments
+            .iter()
+            .position(|argument| argument == "--")
+            .expect("--");
+        // Exactly the URL follows the separator.
+        assert_eq!(&arguments[separator + 1..], ["https://www.youtube.com/watch?v=abc"]);
+    }
+
     fn output_template_stays_inside_the_job_directory() {
         let template = output_template(Path::new("/data/tmp/job-1"));
         assert!(template.starts_with("/data/tmp/job-1/"), "{template}");

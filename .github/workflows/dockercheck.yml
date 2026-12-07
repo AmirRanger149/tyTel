@@ -1,7 +1,16 @@
-# One-shot check: the Dockerfile's `--locked` release build must produce a
-# working image with the expected runtime tools.
+# The Dockerfile's `--locked` release build must produce a working image
+# with the expected runtime tools. Slow (a full release build), so it
+# only runs when the image definition or the dependency set changes.
 name: Docker check
-on: [workflow_dispatch, push]
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - Dockerfile
+      - Cargo.toml
+      - Cargo.lock
+      - rust-toolchain.toml
+      - .dockerignore
 
 jobs:
   build:

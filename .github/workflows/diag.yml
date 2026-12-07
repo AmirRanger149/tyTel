@@ -1,7 +1,5 @@
 name: DIAG
-on:
-  workflow_dispatch:
-  push:
+on: [workflow_dispatch, push]
 
 jobs:
   build:
@@ -16,31 +14,8 @@ jobs:
           cargo clippy --all-targets -- -D warnings > /tmp/clippy.txt 2>&1
           sed -i 's/\x1b\[[0-9;]*m//g; s/\x1b(B//g' /tmp/clippy.txt
           true
-      - name: Publish diagnostics
-        id: publish
+      - name: Show errors
         run: |
-          {
-            echo "=== MESSAGES ==="
-            grep -E "^error" /tmp/clippy.txt | head -40
-            echo "=== LOCATIONS ==="
-            grep -E "^\s+--> src/" /tmp/clippy.txt | sed 's/^ *//' | head -40
-          } > /tmp/summary.txt
-          wc -c /tmp/summary.txt
-          {
-            echo "=== FULL ==="
-            head -c 140000 /tmp/clippy.txt
-          } > /tmp/long.txt
-          python3 - "$(cat /tmp/summary.txt)" <<'PY'
-          import json, os, sys
-          summary = sys.argv[1]
-          long_text = open('/tmp/long.txt').read()
-          escapes = ''.join(f'\\u{ord(ch):04x}' for ch in summary)
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as handle:
-              handle.write(f'summary={escapes}\n')
-          escapes = ''.join(f'\\u{ord(ch):04x}' for ch in long_text)
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as handle:
-              handle.write(f'detail={escapes}\n')
-          PY
-          echo done
-      - name: Show summary
-        run: echo "${{ steps.publish.outputs.summary }}"
+          grep -nE "^error(\[[A-Z0-9]+\])?:|^  --> " /tmp/clippy.txt | head -40
+          echo ---
+          grep -nE "^error(\[[A-Z0-9]+\])?:|^  --> |^ *[0-9]+ \| " /tmp/clippy.txt | head -120

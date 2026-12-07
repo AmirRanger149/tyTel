@@ -4,7 +4,6 @@ pub mod bot;
 pub mod cache;
 pub mod config;
 pub mod errors;
-pub mod jobs;
 pub mod log;
 pub mod messages;
 pub mod pending;

@@ -1,0 +1,47 @@
+diff --git a/src/worker/downloader.rs b/src/worker/downloader.rs
+index 5fa772e..ac64ba9 100644
+--- a/src/worker/downloader.rs
++++ b/src/worker/downloader.rs
+@@ -266,9 +266,15 @@ impl MediaDownloader {
+         }
+         if audio_only {
+             arguments.extend(
+-                ["--extract-audio", "--audio-format", "mp3", "--audio-quality", "192K"]
+-                    .into_iter()
+-                    .map(str::to_owned),
++                [
++                    "--extract-audio",
++                    "--audio-format",
++                    "mp3",
++                    "--audio-quality",
++                    "192K",
++                ]
++                .into_iter()
++                .map(str::to_owned),
+             );
+         } else {
+             arguments.extend(
+@@ -739,7 +745,10 @@ mod tests {
+             .position(|argument| argument == "--")
+             .expect("--");
+         assert_eq!(separator + 2, arguments.len(), "{arguments:?}");
+-        assert_eq!(arguments[separator + 1], "https://www.youtube.com/watch?v=abc");
++        assert_eq!(
++            arguments[separator + 1],
++            "https://www.youtube.com/watch?v=abc"
++        );
+ 
+         let proxy = arguments
+             .iter()
+@@ -770,7 +779,10 @@ mod tests {
+             .position(|argument| argument == "--")
+             .expect("--");
+         // Exactly the URL follows the separator.
+-        assert_eq!(&arguments[separator + 1..], ["https://www.youtube.com/watch?v=abc"]);
++        assert_eq!(
++            &arguments[separator + 1..],
++            ["https://www.youtube.com/watch?v=abc"]
++        );
+     }
+ 
+     fn output_template_stays_inside_the_job_directory() {

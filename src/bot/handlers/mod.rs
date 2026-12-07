@@ -1,0 +1,83 @@
+//! Message and callback routing for the bot.
+//!
+//! Rules that must survive any refactor:
+//! * only group/supergroup messages are considered at all;
+//! * a disabled group only sees `/ctl`, `/enable`, and `/status`;
+//! * known settings commands win over link handling;
+//! * messages addressed to another bot (`/cmd@other_bot`) are ignored;
+//! * the unknown-command fallback runs last and answers exactly
+//!   «کامند یافت نشد!».
+
+pub mod links;
+pub mod quality;
+pub mod settings_commands;
+
+use std::sync::Arc;
+
+use teloxide::prelude::*;
+use crate::bot::context::{addressed_to_other_bot, guard, GroupMessage};
+use crate::bot::state::AppState;
+use crate::messages;
+
+/// Entry point for one new group message.
+///
+/// Only `UpdateKind::Message` reaches this handler, matching the
+/// previous bot: an edited message is not a new download request.
+pub async fn handle_message(bot: Bot, message: Message, state: Arc<AppState>) {
+    let Some(mut group) = GroupMessage::parse(&message) else {
+        return;
+    };
+    let own_username = state.username();
+    if addressed_to_other_bot(&group.text, &own_username) {
+        return;
+    }
+    let settings = match guard(&state.db, &group).await {
+        Ok(Some(settings)) => settings,
+        Ok(None) => return,
+        Err(err) => {
+            tracing::error!(
+                event = "group_settings_failed",
+                chat_id = group.chat_id.0,
+                "could not load group settings, ignoring message: {err}"
+            );
+            return;
+        }
+    };
+    group.settings = settings.clone();
+
+    if settings_commands::handle_settings_command(&bot, &message, &group, &settings, &state).await {
+        return;
+    }
+    if !settings.enabled {
+        // Guarded earlier, but keep the invariant local too.
+        return;
+    }
+    links::handle_links(&bot, &message, &group, &settings, &state).await;
+}
+
+/// Entry point for one callback-query update.
+pub async fn handle_callback(bot: Bot, callback: CallbackQuery, state: Arc<AppState>) {
+    let Some(data) = callback.data.as_deref() else {
+        return;
+    };
+    if !data.starts_with(crate::bot::keyboard::QUALITY_CALLBACK_PREFIX) {
+        return;
+    }
+    let ctx = state.context();
+    quality::handle_quality_selection(&bot, &callback, &ctx).await;
+}
+
+/// Text for commands nothing claimed. Kept here so the fallback and the
+/// settings handlers cannot drift apart.
+pub const UNKNOWN_TEXT: &str = messages::COMMAND_NOT_FOUND;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unknown_command_text_matches_settings_handlers() {
+        assert_eq!(UNKNOWN_TEXT, messages::COMMAND_NOT_FOUND);
+        assert_eq!(UNKNOWN_TEXT, "کامند یافت نشد!");
+    }
+}

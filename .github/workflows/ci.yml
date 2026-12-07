@@ -15,7 +15,17 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Format
-        run: cargo fmt --all
+        run: |
+          set +e
+          out=$(cargo fmt --all -- --check 2>&1)
+          status=$?
+          echo "$out"
+          if [ $status -ne 0 ]; then
+            echo "$out" | head -40 | while IFS= read -r line; do
+              echo "::error title=fmt::$line"
+            done
+          fi
+          exit $status
       - name: Clippy
         run: |
           set +e
@@ -24,10 +34,10 @@ jobs:
           echo "$out"
           if [ $status -ne 0 ]; then
             echo "$out" | grep -E '^(error|warning)(\[|:)' | head -60 | while IFS= read -r line; do
-              echo "::error title=clippy::${line}"
+              echo "::error title=clippy::$line"
             done
             echo "$out" | grep -E '^(error|warning)\[?' -A 12 | head -200 | while IFS= read -r line; do
-              echo "::notice::${line}"
+              echo "::notice::$line"
             done
           fi
           exit $status
@@ -39,7 +49,7 @@ jobs:
           echo "$out"
           if [ $status -ne 0 ]; then
             echo "$out" | grep -E '^(error|test .* FAILED|failures:)' | head -40 | while IFS= read -r line; do
-              echo "::error title=test::${line}"
+              echo "::error title=test::$line"
             done
           fi
           exit $status

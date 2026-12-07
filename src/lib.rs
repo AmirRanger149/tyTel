@@ -1,5 +1,6 @@
 //! Shared configuration and infrastructure for tyTel.
 
+pub mod bot;
 pub mod cache;
 pub mod config;
 pub mod errors;
@@ -13,3 +14,4 @@ pub mod redis_durability;
 pub mod sanitize;
 pub mod telegram;
 pub mod url_utils;
+pub mod worker;

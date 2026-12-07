@@ -1,3 +1,0 @@
-    Updating crates.io index
-    Checking tytel v0.2.0 (/home/runner/work/tyTel/tyTel)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.63s

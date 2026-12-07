@@ -13,10 +13,19 @@ jobs:
         run: docker build -t tytel:check .
       - name: Verify the binary and its roles
         run: |
+          set -x
           # The build stage warms the dependency cache with a stub
           # binary; make sure the final layer replaced it.
           test "$(docker run --rm --entrypoint id tytel:check -u)" = "10001"
           docker run --rm --entrypoint tytel tytel:check --help 2>&1 | head -5 || true
-          docker run --rm --entrypoint tytel tytel:check run-nothing; test $? -eq 2
-          docker run --rm --entrypoint tytel tytel:check bot 2>&1 | head -3 || true
+          set +e
+          docker run --rm --entrypoint tytel tytel:check run-nothing 2>&1
+          code=$?
+          echo "unknown-role exit: $code"
+          set -e
+          test "$code" -eq 2
+          set +e
+          docker run --rm --entrypoint tytel tytel:check bot 2>&1 | head -5
+          echo "bot exit: $?"
+          set -e
           docker run --rm --entrypoint sh tytel:check -c 'yt-dlp --version; ffmpeg -version | head -1; deno --version | head -1; test -x /usr/local/bin/tytel && echo BINARY_OK' 

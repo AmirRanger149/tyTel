@@ -7,7 +7,7 @@
 //! download.
 
 use rand::RngCore;
-use redis::{aio::ConnectionLike, SetExpiry, SetOptions};
+use redis::aio::ConnectionLike;
 use serde::{Deserialize, Serialize};
 
 pub const PENDING_KEY_PREFIX: &str = "tytel:pending-quality";
@@ -64,13 +64,12 @@ pub async fn store_pending_download<C: ConnectionLike>(
 ) -> redis::RedisResult<String> {
     for _ in 0..3 {
         let token = hex_token();
-        let options = SetOptions::default()
-            .conditional_set(redis::ExistenceCheck::NX)
-            .with_expiration(SetExpiry::EX(ttl_seconds as usize));
         let stored: Option<String> = redis::cmd("SET")
             .arg(key(&token))
             .arg(pending.to_json())
-            .set_options(options)
+            .arg("NX")
+            .arg("EX")
+            .arg(ttl_seconds)
             .query_async(redis)
             .await?;
         // `SET ... NX` answers OK on success and nil when the key
@@ -80,7 +79,7 @@ pub async fn store_pending_download<C: ConnectionLike>(
         }
     }
     Err(redis::RedisError::from((
-        redis::ErrorKind::UnexpectedReturnType,
+        redis::ErrorKind::ResponseError,
         "could not allocate a pending-download token",
     )))
 }

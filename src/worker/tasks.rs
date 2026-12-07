@@ -295,13 +295,12 @@ impl WorkerContext {
             );
             return;
         };
-        let options = redis::SetOptions::default()
-            .conditional_set(redis::ExistenceCheck::NX)
-            .with_expiration(redis::SetExpiry::EX(3600));
         let claimed: Option<String> = redis::cmd("SET")
             .arg(ADMIN_COOKIE_NOTICE_KEY)
             .arg("1")
-            .set_options(options)
+            .arg("NX")
+            .arg("EX")
+            .arg(3600)
             .query_async(redis)
             .await
             .unwrap_or(None);

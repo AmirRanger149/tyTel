@@ -21,6 +21,7 @@ pub struct BotContext {
     pub settings: Arc<Settings>,
     pub db: Arc<Database>,
     pub jobs: Arc<crate::bot::jobs::JobSender>,
+    pub redis: Arc<tokio::sync::Mutex<redis::aio::ConnectionManager>>,
 }
 
 /// A group message that passed the guard.

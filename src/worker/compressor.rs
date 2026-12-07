@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use tokio::process::Command;
 
-use crate::errors::{classify_message, MediaError, MediaErrorKind};
+use crate::errors::{classify_message, MediaError};
 use crate::url_utils::VIDEO_HEIGHTS;
 
 pub struct MediaCompressor {
@@ -93,7 +93,7 @@ impl MediaCompressor {
             output.status.code(),
             classified.message
         );
-        if classified.kind == MediaErrorKind::Transient {
+        if classified.kind == crate::errors::MediaErrorKind::Transient {
             Err(MediaError::transient(message))
         } else {
             Err(MediaError::permanent(message))

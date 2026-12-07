@@ -28,7 +28,15 @@ jobs:
         run: |
           if [ -s fmt.patch ]; then
             base64 -w0 fmt.patch > fmt.patch.b64
-            echo "::error title=rustfmt.patch::$(cat fmt.patch.b64 | head -c 60000)"
+            size=$(wc -c < fmt.patch.b64)
+            echo "::error title=rustfmt.patch.size::${size}"
+            if [ "$size" -lt 58000 ]; then
+              # Annotations carry ~64 KB; a file this large must be split
+              # instead of sent through this channel.
+              echo "::error title=rustfmt.patch.part0::$(cat fmt.patch.b64)"
+            else
+              echo "::error title=rustfmt.patch.too-big::split required"
+            fi
           fi
       - name: Format check
         continue-on-error: true

@@ -46,13 +46,12 @@ pub async fn acquire_lock<C: redis::aio::ConnectionLike>(
     owner: &str,
     timeout_seconds: u64,
 ) -> redis::RedisResult<Option<String>> {
-    let options = redis::SetOptions::default()
-        .conditional_set(redis::ExistenceCheck::NX)
-        .with_expiration(redis::SetExpiry::EX(timeout_seconds as usize));
     let response: Option<String> = redis::cmd("SET")
         .arg(key)
         .arg(owner)
-        .set_options(options)
+        .arg("NX")
+        .arg("EX")
+        .arg(timeout_seconds)
         .query_async(connection)
         .await?;
     Ok(response.filter(|value| !value.is_empty()))

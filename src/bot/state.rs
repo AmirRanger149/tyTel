@@ -46,6 +46,7 @@ impl AppState {
             settings: Arc::clone(&self.settings),
             db: Arc::clone(&self.db),
             jobs: Arc::clone(&self.jobs),
+            redis: Arc::clone(&self.redis),
         }
     }
 

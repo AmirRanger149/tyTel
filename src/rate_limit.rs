@@ -16,7 +16,10 @@ pub struct RateLimiter<'a, C: ConnectionLike> {
     window: i64,
 }
 
-impl<'a, C: ConnectionLike> RateLimiter<'a, C> {
+impl<'a, C> RateLimiter<'a, C>
+where
+    C: ConnectionLike + AsyncCommands,
+{
     /// `window` is the fixed-window number (usually `unix_time / 60`).
     #[must_use]
     pub fn new(redis: &'a mut C, user_limit: u32, group_limit: u32, window: i64) -> Self {
@@ -49,11 +52,10 @@ impl<'a, C: ConnectionLike> RateLimiter<'a, C> {
     }
 }
 
-async fn count<C: ConnectionLike>(
-    redis: &mut C,
-    key: &str,
-    limit: u32,
-) -> redis::RedisResult<bool> {
+async fn count<C>(redis: &mut C, key: &str, limit: u32) -> redis::RedisResult<bool>
+where
+    C: ConnectionLike + AsyncCommands,
+{
     let current: i64 = redis.incr(key, 1i64).await?;
     if current == 1 {
         let _: bool = redis.expire(key, 61).await?;

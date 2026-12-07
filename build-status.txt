@@ -1,2 +1,2 @@
-clippy=101
-test=skipped
+clippy=0
+test=101

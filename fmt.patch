@@ -1,3 +1,63 @@
+diff --git a/clippy-report.txt b/clippy-report.txt
+deleted file mode 100644
+index 58d2dba..0000000
+--- a/clippy-report.txt
++++ /dev/null
+@@ -1,54 +0,0 @@
+-    Updating crates.io index
+-     Locking 234 packages to highest compatible versions
+-      Adding generic-array v0.14.7 (available: v0.14.9)
+-      Adding rand v0.8.8 (available: v0.10.4)
+-      Adding redis v0.25.5 (available: v1.8.4)
+-      Adding reqwest v0.11.27 (available: v0.13.5)
+-      Adding rusqlite v0.31.0 (available: v0.43.0)
+-      Adding sha2 v0.10.9 (available: v0.11.3)
+-      Adding teloxide v0.13.0 (available: v0.17.0)
+-      Adding thiserror v1.0.69 (available: v2.0.21)
+-    Checking tytel v0.2.0 (/home/runner/work/tyTel/tyTel)
+-error: regex syntax error: look-around, including look-ahead and look-behind, is not supported
+-  --> src/url_utils.rs:25:40
+-   |
+-25 |         r#"https?://[^\s<>()\[\]{}"']+|(?<![\w.-])(?:www\.)?(?:youtube\.com|youtu\.be|instagram\.com)/[^\s<>()\[\]{}"']+"#,
+-   |                                        ^^^^
+-   |
+-   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#invalid_regex
+-   = note: `#[deny(clippy::invalid_regex)]` on by default
+-
+-error: this `if` statement can be collapsed
+-   --> src/worker/downloader.rs:309:29
+-    |
+-309 | / ...                   if trimmed.starts_with('{') {
+-310 | | ...                       if serde_json::from_str::<InfoLine>(trimmed).is_ok() {
+-311 | | ...                           info_line = Some(trimmed.to_owned());
+-312 | | ...                       }
+-313 | | ...                   }
+-    | |_______________________^
+-    |
+-    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#collapsible_if
+-    = note: `-D clippy::collapsible-if` implied by `-D warnings`
+-    = help: to override `-D warnings` add `#[allow(clippy::collapsible_if)]`
+-help: collapse nested if block
+-    |
+-309 ~                             if trimmed.starts_with('{')
+-310 ~                                 && serde_json::from_str::<InfoLine>(trimmed).is_ok() {
+-311 |                                     info_line = Some(trimmed.to_owned());
+-312 ~                                 }
+-    |
+-
+-error: length comparison to zero
+-   --> src/worker/selfcheck.rs:170:17
+-    |
+-170 |         assert!(NETSCAPE_HEADERS[0].len() > 0);
+-    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: using `!is_empty` is clearer and more explicit: `!NETSCAPE_HEADERS[0].is_empty()`
+-    |
+-    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#len_zero
+-    = note: `-D clippy::len-zero` implied by `-D warnings`
+-    = help: to override `-D warnings` add `#[allow(clippy::len_zero)]`
+-
+-error: could not compile `tytel` (lib test) due to 3 previous errors
+-warning: build failed, waiting for other jobs to finish...
+-error: could not compile `tytel` (lib) due to 2 previous errors
 diff --git a/src/bot/context.rs b/src/bot/context.rs
 index 7d1e14e..33b7f77 100644
 --- a/src/bot/context.rs
@@ -339,10 +399,10 @@ index 9be2bae..7df8f5b 100644
      }
  }
 diff --git a/src/url_utils.rs b/src/url_utils.rs
-index 2742c5e..896dfd9 100644
+index a86048a..5259102 100644
 --- a/src/url_utils.rs
 +++ b/src/url_utils.rs
-@@ -28,14 +28,12 @@ static MEDIA_URL_RE: LazyLock<Regex> = LazyLock::new(|| {
+@@ -33,14 +33,12 @@ static MEDIA_URL_RE: LazyLock<Regex> = LazyLock::new(|| {
  });
  static YOUTUBE_ID_RE: LazyLock<Regex> =
      LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_-]{6,20}$").unwrap());
@@ -360,7 +420,7 @@ index 2742c5e..896dfd9 100644
  
  const TRAILING_PUNCTUATION: &str = ".,!?;:،؛";
  
-@@ -331,7 +329,10 @@ mod tests {
+@@ -356,7 +354,10 @@ mod tests {
      fn cache_quality_per_height() {
          assert_eq!(cache_quality(true, None).as_deref(), Ok("audio"));
          assert_eq!(cache_quality(false, None).as_deref(), Ok("video-720p"));
@@ -372,7 +432,7 @@ index 2742c5e..896dfd9 100644
          assert_eq!(cache_quality(false, Some(480)).as_deref(), Ok("video-480p"));
          assert_eq!(cache_quality(false, Some(360)).as_deref(), Ok("video-360p"));
          assert!(cache_quality(false, Some(1440)).is_err());
-@@ -380,7 +381,9 @@ mod tests {
+@@ -405,7 +406,9 @@ mod tests {
      #[test]
      fn instagram_url_detection() {
          assert!(is_instagram_url("https://www.instagram.com/reel/ABC123"));
@@ -437,7 +497,7 @@ index f110802..e9208ae 100644
  
      #[test]
 diff --git a/src/worker/downloader.rs b/src/worker/downloader.rs
-index 48c7bcd..2e0b43b 100644
+index de1d41a..c5cb2d2 100644
 --- a/src/worker/downloader.rs
 +++ b/src/worker/downloader.rs
 @@ -171,15 +171,23 @@ impl MediaDownloader {
@@ -577,7 +637,7 @@ index 1bd9c1c..30a047e 100644
  pub mod selfcheck;
  pub mod tasks;
 diff --git a/src/worker/selfcheck.rs b/src/worker/selfcheck.rs
-index 8aa9812..e39e597 100644
+index 8db6f5c..f871f48 100644
 --- a/src/worker/selfcheck.rs
 +++ b/src/worker/selfcheck.rs
 @@ -14,7 +14,10 @@ const NETSCAPE_HEADERS: [&[u8]; 2] = [b"# Netscape HTTP Cookie File", b"# HTTP C
@@ -673,3 +733,10 @@ index ac519cb..505dc63 100644
      let value: Option<i64> = redis::cmd("GET")
          .arg(attempts_key(job))
          .query_async(redis)
+diff --git a/test-report.txt b/test-report.txt
+deleted file mode 100644
+index 554cf6b..0000000
+--- a/test-report.txt
++++ /dev/null
+@@ -1 +0,0 @@
+-clippy failed with status 101; tests skipped

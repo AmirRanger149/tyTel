@@ -1,3 +1,4 @@
 [toolchain]
-channel = "stable"
+# Pinned for reproducible CI builds; matches rust-version in Cargo.toml.
+channel = "1.80"
 components = ["rustfmt", "clippy"]

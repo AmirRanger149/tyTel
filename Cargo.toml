@@ -2,7 +2,7 @@
 name = "tytel"
 version = "0.2.0"
 edition = "2021"
-rust-version = "1.75"
+rust-version = "1.80"
 description = "Multi-group Telegram bot that replies with media from YouTube and Instagram links"
 license = "MIT"
 publish = false

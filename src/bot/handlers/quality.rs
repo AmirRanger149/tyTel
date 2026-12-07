@@ -119,7 +119,12 @@ pub async fn handle_quality_selection(
         }
     };
 
-    if serve_from_cache(bot, callback, &claimed, &quality, chat_id, prompt_id, height, ctx).await {
+    let reply_target = PromptTarget {
+        chat_id,
+        prompt_id,
+        height,
+    };
+    if serve_from_cache(bot, callback, &claimed, &quality, reply_target, ctx).await {
         return;
     }
 
@@ -152,6 +157,15 @@ pub async fn handle_quality_selection(
     }
 }
 
+/// Where the prompt to update lives, and what was chosen.
+#[derive(Debug, Clone, Copy)]
+struct PromptTarget {
+    chat_id: ChatId,
+    prompt_id: MessageId,
+    /// `None` means audio-only.
+    height: Option<u32>,
+}
+
 /// Answer straight from the cache when this quality was delivered
 /// before. Returns `true` when the request is fully handled.
 async fn serve_from_cache(
@@ -159,11 +173,14 @@ async fn serve_from_cache(
     callback: &CallbackQuery,
     pending: &PendingDownload,
     quality: &str,
-    chat_id: ChatId,
-    prompt_id: MessageId,
-    height: Option<u32>,
+    target: PromptTarget,
     ctx: &BotContext,
 ) -> bool {
+    let PromptTarget {
+        chat_id,
+        prompt_id,
+        height,
+    } = target;
     let Ok(Some(cached)) = ctx.db.get_cached(&pending.url, quality) else {
         return false;
     };

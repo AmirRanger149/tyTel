@@ -98,8 +98,10 @@ async fn run_jobs(
         let job = match pop_job(redis).await {
             Some(job) => job,
             None => {
+                // No work: release the slot and come back after one
+                // maintenance tick (which also drains due retries).
                 drop(permit);
-                tokio::time::sleep(Duration::from_millis(250)).await;
+                tokio::time::sleep(MAINTENANCE_TICK).await;
                 continue;
             }
         };

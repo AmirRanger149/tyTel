@@ -76,10 +76,6 @@ struct InfoLine {
     _type: Option<String>,
     #[serde(default)]
     title: Option<String>,
-    #[serde(default)]
-    format_id: Option<String>,
-    #[serde(default)]
-    ext: Option<String>,
 }
 
 /// One progress line emitted by the JSON progress template.

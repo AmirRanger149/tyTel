@@ -20,6 +20,8 @@ jobs:
           exit 0
       - name: Publish source context (b64)
         run: |
+          sed -i 's/\x1b\[[0-9;]*m//g' /tmp/clippy.txt
+          sed -i 's/\x1b(B//g' /tmp/clippy.txt
           {
             echo "STATUS=$(cat /tmp/status.txt)"
             echo "=== ERROR HEADERS ==="

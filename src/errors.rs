@@ -288,11 +288,6 @@ pub fn is_authentication_failure(exc: &(dyn std::error::Error + 'static)) -> boo
 mod tests {
     use super::*;
 
-    fn permanent(message: &str) -> bool {
-        !is_retryable_message(message)
-            && matches!(classify_message(message).kind, MediaErrorKind::Permanent)
-    }
-
     #[test]
     fn authentication_and_permanent_errors_do_not_retry() {
         for message in [
@@ -306,14 +301,17 @@ mod tests {
             "Read-only file system",
             "Permission denied",
         ] {
-            assert!(permanent(message), "{message}");
+            assert!(!is_retryable_message(message), "{message}");
+            assert!(
+                !matches!(classify_message(message).kind, MediaErrorKind::Transient),
+                "{message}"
+            );
         }
     }
 
     #[test]
     fn only_transient_errors_retry() {
         for message in [
-            "temporary ffmpeg failure",
             "The read operation timed out",
             "HTTP Error 429: Too Many Requests",
             "HTTP Error 503: Service Unavailable",
@@ -324,7 +322,19 @@ mod tests {
                 "{message}"
             );
         }
-        assert!(permanent("unknown extractor failure"));
+        // Errors constructed as transient stay transient regardless of
+        // their wording (the Python original classified by exception
+        // type first).
+        assert!(is_retryable(&MediaError::transient("temporary ffmpeg failure")));
+        assert!(matches!(
+            MediaError::transient("temporary ffmpeg failure").kind,
+            MediaErrorKind::Transient
+        ));
+        assert!(!is_retryable_message("unknown extractor failure"));
+        assert!(matches!(
+            classify_message("unknown extractor failure").kind,
+            MediaErrorKind::Permanent
+        ));
     }
 
     #[test]

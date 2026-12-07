@@ -1,12 +1,5 @@
+/target/
 .env
-.venv/
-__pycache__/
-*.py[cod]
-.coverage
-htmlcov/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
 data/
 cookies.txt
 cookies/
@@ -14,3 +7,9 @@ cookies/
 *.db-shm
 *.db-wal
 .DS_Store
+
+# Build feedback written by CI diagnostics (temporary files, never source).
+/build-status.txt
+/clippy-report.txt
+/test-report.txt
+/fmt.patch

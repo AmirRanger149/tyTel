@@ -1,8 +1,6 @@
 .git
 .env
-.venv
-__pycache__
-*.py[cod]
+target
 cookies.txt
 cookies/
 data/

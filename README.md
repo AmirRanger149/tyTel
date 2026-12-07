@@ -1,6 +1,6 @@
 # tyTel
 
-A multi-group Telegram bot that replies with media from YouTube and Instagram links. The polling bot validates and queues links; separate `arq` workers download, compress, upload, and cache them. All user-facing responses are in Persian.
+A multi-group Telegram bot that replies with media from YouTube and Instagram links, written in Rust with [teloxide](https://github.com/teloxide/teloxide). One binary serves both roles: `tytel bot` long-polls Telegram, validates links, and queues jobs; `tytel worker` downloads with yt-dlp, compresses with ffmpeg, uploads, and caches the resulting `file_id`s. All user-facing responses are in Persian.
 
 ## Features
 
@@ -10,8 +10,9 @@ A multi-group Telegram bot that replies with media from YouTube and Instagram li
 - Redis queue, per-URL download locks, fixed-window per-user rate limiting (5 links/minute), and optional per-group limiting.
 - SQLite cache keyed by normalized URL and quality, with Telegram `file_id` reuse.
 - Per-group enable/disable and maximum duration settings.
-- At most two retries after the initial attempt, with exponential backoff only for transient network, server, ffmpeg, or Telegram failures. Authentication, private/unavailable, restricted, unsupported, oversized, and permission failures stop immediately.
-- Temporary files are removed in a worker `finally` block. yt-dlp writes only to a per-job mode-600 cookie copy; the mounted source stays read-only.
+- At most two retries after the initial attempt, with exponential backoff only for transient network, server, ffmpeg, or Telegram failures. Authentication, private/unavailable, restricted, unsupported, oversized, and permission failures stop immediately. Retries survive worker restarts: attempt counters live in Redis, and delayed retries are drained from a redis sorted set.
+- Temporary files are removed on every exit path. yt-dlp writes only to a per-job mode-600 cookie copy; the mounted source stays read-only.
+- A job that exceeds `JOB_TIMEOUT_SECONDS` is abandoned instead of blocking its worker slot, and a heartbeat file lets Compose detect a hung worker.
 - Deno and `yt-dlp[default]` (including the JavaScript challenge solver) are installed in the worker image.
 - Structured, sanitized JSON logs, actionable startup self-checks, and graceful bot/worker shutdown.
 
@@ -51,7 +52,7 @@ docker compose up --build -d
 docker compose logs -f bot worker
 ```
 
-The bot and worker upgrade `yt-dlp[default]` when their containers start. The worker also runs an upgrade through an `arq` cron job every day at 00:00. Deno is copied into the image, so no separate Deno container or host installation is needed. At worker startup, JSON logs report the yt-dlp version, Deno/ffmpeg/ffprobe availability, and cookie-file header status; missing components produce warnings with fix hints but do not prevent startup. Stop with:
+The image ships `yt-dlp[default]` in a virtualenv; the worker runs the equivalent of `yt-dlp -U` at startup and then once an hour, so extractor fixes arrive without a rebuild. Deno is copied into the image, so no separate Deno container or host installation is needed. At worker startup, JSON logs report the yt-dlp version, Deno/ffmpeg/ffprobe availability, and cookie-file header status; missing components produce warnings with fix hints but do not prevent startup. Stop with:
 
 ```bash
 docker compose down
@@ -80,16 +81,20 @@ All settings come from `.env`; see `.env.example`.
 | Variable | Default | Description |
 |---|---:|---|
 | `BOT_TOKEN` | required | BotFather token. |
-| `WORKER_CONCURRENCY` | `2` | Maximum concurrent arq jobs per worker. |
+| `WORKER_CONCURRENCY` | `2` | Maximum concurrent jobs per worker process. |
 | `USER_RATE_LIMIT` | `5` | Valid links per user per fixed clock minute. |
 | `GROUP_RATE_LIMIT` | `0` | Links per group per minute; `0` disables this limit. |
 | `MAX_DURATION_SECONDS` | `600` | Global maximum media duration. |
 | `MAX_FILE_SIZE_MB` | automatic | Overrides the upload/output limit when set. |
 | `LOCAL_BOT_API_URL` | empty | Local Bot API base URL; raises the default limit from 50 MB to 2000 MB. |
-| `COOKIES_PATH` | `./cookies.txt` | Host cookie-file path for Compose. Outside Docker, it is the yt-dlp cookie path. |
+| `COOKIES_PATH` | `./cookies.txt` | Cookie file. In Compose this is the host path mounted read-only at `/app/cookies/cookies.txt`; outside Docker it is the path the worker copies from. |
 | `PROXY_URL` | empty | Optional proxy passed directly to yt-dlp. |
 | `ADMIN_CHAT_ID` | empty | Private chat/user ID for a cookie-expiry warning, rate limited to one message per hour. |
-| `JOB_TIMEOUT_SECONDS` | `1800` | Maximum arq job runtime. |
+| `JOB_TIMEOUT_SECONDS` | `1800` | Maximum runtime of one job before it is abandoned and retried. |
+| `REDIS_URL` | `redis://localhost:6379/0` | Redis used for the queue, locks, rate limits, and pending prompts. |
+| `DATABASE_PATH` | `data/tytel.db` | SQLite file holding the `file_id` cache and group settings. |
+| `TEMP_DIR` | `data/tmp` | Scratch directory for downloads and compressed copies. |
+| `LOG_LEVEL` | `INFO` | Log verbosity for the structured JSON logs. |
 | `QUALITY_PROMPT_TTL_SECONDS` | `600` | How long a video-quality prompt stays tappable before the link must be resent. |
 | `DEDUP_LOCK_TIMEOUT_SECONDS` | `1800` | Redis lock lifetime for one normalized URL. |
 
@@ -115,22 +120,19 @@ Use 2000 MB only with a local server started using `--local`, as in the supplied
 
 ## Running without Docker
 
-Python 3.12, Deno, ffmpeg, ffprobe, and Redis are required. Deno must be on `PATH` for YouTube's JavaScript challenges:
+A Rust toolchain (current stable), Deno, ffmpeg, ffprobe, and Redis are required. Deno must be on `PATH` for YouTube's JavaScript challenges; yt-dlp must be installed as `yt-dlp[default]` (or with `yt-dlp[default,curl-cffi]`) so the challenge solver is present.
 
 ```bash
-python3.12 -m venv .venv
-. .venv/bin/activate
-pip install -r requirements.txt
-pip install --upgrade 'yt-dlp[default]'
+cargo build --release
 cp .env.example .env
 # Set BOT_TOKEN and local paths such as REDIS_URL=redis://localhost:6379/0,
-# DATABASE_PATH=./data/tytel.db and TEMP_DIR=./data/tmp.
-python -m bot.main
+# DATABASE_PATH=./data/tytel.db, TEMP_DIR=./data/tmp and COOKIES_PATH=./cookies.txt.
+./target/release/tytel bot
 # In another shell, with the same environment:
-arq worker.settings.WorkerSettings
+./target/release/tytel worker
 ```
 
-The non-Docker worker's daily cron performs subsequent yt-dlp updates; run the upgrade command yourself whenever restarting outside Docker.
+Run both roles from the same build; the binary picks its role from the first argument (`bot` is also the default). Outside Docker, the worker's hourly `yt-dlp -U` replaces the image rebuild, but the initial `yt-dlp` install is yours. Startup self-checks (yt-dlp version, Deno/ffmpeg/ffprobe availability, cookie-file header and Instagram `sessionid` presence) are logged by the worker; missing pieces produce warnings with fix hints rather than preventing startup.
 
 ## Troubleshooting
 
@@ -174,23 +176,25 @@ Do not remove `:ro` from the Compose mount. Current workers never give the mount
 No additional test framework is required:
 
 ```bash
-python -m unittest discover -v
+cargo test --all-targets
+cargo clippy --all-targets -- -D warnings
+cargo fmt --all -- --check
 ```
 
-Tests cover YouTube/Instagram extraction and normalization, domain rejection, duration/playlist limits, read-only cookie copying and cleanup, log sanitization, retry classification (including Instagram photo-post, checkpoint, and rate-limit messages), startup self-checks (including the Instagram session-cookie check), admin alerts, SQLite cache and group settings, worker cache hits, user/group rate limiting, and video quality selection (quality parsing and format selection, one-shot pending prompts, and quality callbacks). Live Telegram and media-site integration require valid credentials, ffmpeg, network access to those services, and are therefore not part of the unit suite.
+CI runs exactly those three commands. The tests cover YouTube/Instagram extraction and normalization, domain rejection, duration/playlist limits, read-only cookie copying and cleanup, log sanitization, retry classification (including Instagram photo-post, checkpoint, and rate-limit messages), startup self-checks (including the Instagram session-cookie check), admin alerts, SQLite cache and group settings, worker cache hits, user/group rate limiting, the queue's JSON contract and Redis key layout, and video quality selection (quality parsing and format selection, one-shot pending prompts, and quality callbacks). Live Telegram and media-site integration require valid credentials, ffmpeg, network access to those services, and are therefore not part of the unit suite.
 
 ## Architecture
 
 ```text
-Telegram groups -> bot (long polling)
+Telegram groups -> `tytel bot` (long polling, teloxide)
                       | validate, settings, rate limit, quality prompt
                       v
-                    Redis <---- per-URL locks / retry metadata / pending quality picks
+                    Redis <---- per-URL locks / attempt counters / pending quality picks
                       |
                       v
-               arq worker(s) -> yt-dlp -> ffmpeg (if needed) -> Telegram
+                `tytel worker` -> yt-dlp -> ffmpeg (if needed) -> Telegram
                       |                                      |
                       +---------- SQLite file_id cache <-----+
 ```
 
-Only the worker calls yt-dlp or ffmpeg. The bot never downloads media.
+Only the worker calls yt-dlp or ffmpeg; the bot never downloads media. Jobs travel as JSON on a Redis list, and the bot can optionally wait for Redis to persist the queue before acknowledging a link (a save barrier backed by `BGSAVE` and `INFO rdb_last_save_time`), so a Redis restart does not silently drop accepted links. The code is split the same way: `src/bot/` and `src/worker/` share `src/cache.rs`, `src/config.rs`, `src/errors.rs`, `src/pending.rs`, `src/rate_limit.rs`, `src/redis_client.rs`, `src/redis_durability.rs`, `src/sanitize.rs`, `src/telegram.rs`, and `src/url_utils.rs`.

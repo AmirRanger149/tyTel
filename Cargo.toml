@@ -1,0 +1,61 @@
+[package]
+name = "tytel"
+version = "0.2.0"
+edition = "2021"
+# Builds track current stable (see rust-toolchain.toml): recent
+# dependencies such as idna_adapter require edition 2024 support.
+rust-version = "1.85"
+description = "Multi-group Telegram bot that replies with media from YouTube and Instagram links"
+license = "MIT"
+publish = false
+
+[lib]
+name = "tytel"
+path = "src/lib.rs"
+
+[[bin]]
+name = "tytel"
+path = "src/main.rs"
+
+[dependencies]
+teloxide = { version = "0.13", default-features = false, features = [
+    "ctrlc_handler",
+    # rustls avoids bundling OpenSSL in the container image.
+    "rustls",
+] }
+tokio = { version = "1", features = [
+    "rt-multi-thread",
+    "macros",
+    "signal",
+    "time",
+    "sync",
+    "process",
+    "fs",
+    "net",
+] }
+redis = { version = "0.25.5", features = ["tokio-comp", "connection-manager"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.31", features = ["bundled"] }
+url = "2"
+sha2 = "0.10"
+regex = "1"
+thiserror = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
+uuid = { version = "1", features = ["v4"] }
+rand = "0.8"
+reqwest = { version = "0.11", default-features = false, features = [
+    "rustls-tls",
+    "json",
+] }
+bytes = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+strip = true

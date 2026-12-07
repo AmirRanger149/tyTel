@@ -1,0 +1,26 @@
+# One-shot helper: generate Cargo.lock and commit it, so builds are
+# reproducible and the Dockerfile can use `--locked`.
+name: Lockfile
+on: [workflow_dispatch, push]
+
+permissions:
+  contents: write
+
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    if: ${{ !startsWith(github.event.head_commit.message, 'chore: add Cargo.lock') }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Generate lockfile
+        run: cargo generate-lockfile
+      - name: Commit
+        run: |
+          git config user.name "tyTel CI"
+          git config user.email "ci@tytel.invalid"
+          git add Cargo.lock
+          git commit -m "chore: add Cargo.lock for reproducible builds"
+          git push origin "HEAD:${{ github.ref_name }}"

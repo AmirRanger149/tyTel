@@ -164,7 +164,7 @@ mod tests {
 
     #[test]
     fn netscape_header_detection() {
-        assert!(NETSCAPE_HEADERS[0].len() > 0);
+        assert!(!NETSCAPE_HEADERS[0].is_empty());
         let content = b"# Netscape HTTP Cookie File\nsecret=value\n";
         assert!(!has_instagram_session(content));
     }

@@ -299,10 +299,10 @@ impl MediaDownloader {
                                 }
                                 continue;
                             }
-                            if trimmed.starts_with('{') {
-                                if serde_json::from_str::<InfoLine>(trimmed).is_ok() {
-                                    info_line = Some(trimmed.to_owned());
-                                }
+                            if trimmed.starts_with('{')
+                                && serde_json::from_str::<InfoLine>(trimmed).is_ok()
+                            {
+                                info_line = Some(trimmed.to_owned());
                             }
                         }
                     }

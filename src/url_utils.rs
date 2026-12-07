@@ -20,9 +20,14 @@ pub const DEFAULT_VIDEO_HEIGHT: u32 = 720;
 
 static URL_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"https?://[^\s<>()\[\]{}"']+"#).unwrap());
+/// Either a full URL, or a bare YouTube/Instagram link such as
+/// `youtu.be/xyz` / `instagram.com/p/abc`. The bare form needs a
+/// boundary in front; because the `regex` crate has no look-behind it
+/// is expressed as "start of text or a non-host character" and the
+/// leading character is skipped when the match is normalized.
 static MEDIA_URL_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r#"https?://[^\s<>()\[\]{}"']+|(?<![\w.-])(?:www\.)?(?:youtube\.com|youtu\.be|instagram\.com)/[^\s<>()\[\]{}"']+"#,
+        r#"https?://[^\s<>()\[\]{}"']+|(?:^|[^\w.-])(?:www\.)?(?:youtube\.com|youtu\.be|instagram\.com)/[^\s<>()\[\]{}"']+"#,
     )
     .unwrap()
 });
@@ -113,11 +118,31 @@ pub fn normalize_url(raw_url: &str) -> Option<String> {
 
 /// Extract, validate, normalize, and de-duplicate URLs in message
 /// text. Unsupported links are dropped, not returned.
+///
+/// Bare-domain matches may carry one leading boundary character (the
+/// space or punctuation that preceded the link); it is removed here so
+/// `youtu.be/xyz` and `; instagram.com/p/abc` both normalize cleanly.
 #[must_use]
 pub fn extract_urls(text: &str) -> Vec<String> {
     let mut normalized: Vec<String> = Vec::new();
     for found in MEDIA_URL_RE.find_iter(text) {
-        if let Some(url) = normalize_url(found.as_str()) {
+        let raw = found.as_str();
+        let candidate = if raw.to_ascii_lowercase().starts_with("http") {
+            raw
+        } else {
+            let rest = &raw[raw.chars().next().map_or(0, char::len_utf8)..];
+            let lower = rest.to_ascii_lowercase();
+            if lower.starts_with("www.")
+                || lower.starts_with("youtube.com")
+                || lower.starts_with("youtu.be")
+                || lower.starts_with("instagram.com")
+            {
+                rest
+            } else {
+                raw
+            }
+        };
+        if let Some(url) = normalize_url(candidate) {
             if !normalized.contains(&url) {
                 normalized.push(url);
             }

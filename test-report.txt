@@ -8,28 +8,28 @@
    Compiling yoke v0.8.4
    Compiling bytes v1.12.2
    Compiling futures-core v0.3.34
-   Compiling errno v0.3.15
    Compiling zerovec v0.11.9
+   Compiling errno v0.3.15
    Compiling futures-sink v0.3.34
-   Compiling signal-hook-registry v1.4.9
    Compiling socket2 v0.6.5
+   Compiling signal-hook-registry v1.4.9
    Compiling mio v1.2.5
    Compiling fnv v1.0.7
    Compiling getrandom v0.2.17
-   Compiling itoa v1.0.19
    Compiling tokio v1.54.1
-   Compiling tinystr v0.8.5
+   Compiling itoa v1.0.19
    Compiling serde_core v1.0.229
+   Compiling tinystr v0.8.5
    Compiling futures-channel v0.3.34
-   Compiling futures-task v0.3.34
-   Compiling utf_types v1.0.0
-   Compiling futures-io v0.3.34
    Compiling slab v0.4.12
    Compiling litemap v0.8.3
    Compiling writeable v0.6.4
+   Compiling futures-task v0.3.34
+   Compiling utf_types v1.0.0
+   Compiling futures-io v0.3.34
    Compiling futures-util v0.3.34
-   Compiling icu_locale_core v2.4.0
    Compiling utf8_iter v1.1.0
+   Compiling icu_locale_core v2.4.0
    Compiling potential_utf v0.1.6
    Compiling zerotrie v0.2.5
    Compiling tracing-core v0.1.36
@@ -40,71 +40,71 @@
    Compiling rand_core v0.10.1
    Compiling untrusted v0.9.0
    Compiling ring v0.17.14
-   Compiling icu_normalizer_data v2.4.0
    Compiling icu_properties_data v2.4.0
+   Compiling icu_normalizer_data v2.4.0
    Compiling log v0.4.35
    Compiling tracing v0.1.44
-   Compiling icu_properties v2.4.0
    Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
    Compiling zerocopy v0.8.66
    Compiling tokio-util v0.7.20
    Compiling getrandom v0.4.4
    Compiling http v0.2.12
+   Compiling percent-encoding v2.3.2
    Compiling equivalent v1.0.3
    Compiling hashbrown v0.17.2
-   Compiling percent-encoding v2.3.2
-   Compiling form_urlencoded v1.2.3
    Compiling indexmap v2.14.2
    Compiling darling_core v0.13.4
+   Compiling form_urlencoded v1.2.3
    Compiling idna_adapter v1.2.2
    Compiling rustls-webpki v0.101.7
    Compiling sct v0.7.1
    Compiling socket2 v0.5.10
    Compiling try-lock v0.2.5
-   Compiling unicase v2.10.0
    Compiling scopeguard v1.2.0
+   Compiling unicase v2.10.0
    Compiling want v0.3.2
-   Compiling mime_guess v2.0.5
    Compiling rustls v0.21.12
-   Compiling idna v1.1.0
-   Compiling darling_macro v0.13.4
-   Compiling zmij v1.0.23
    Compiling h2 v0.3.27
+   Compiling mime_guess v2.0.5
+   Compiling darling_macro v0.13.4
+   Compiling idna v1.1.0
    Compiling httparse v1.10.1
+   Compiling zmij v1.0.23
    Compiling http-body v0.4.6
    Compiling futures-executor v0.3.34
-   Compiling typenum v1.20.1
    Compiling ryu v1.0.23
    Compiling httpdate v1.0.3
    Compiling tower-service v0.3.3
+   Compiling typenum v1.20.1
    Compiling hyper v0.14.32
    Compiling futures v0.3.34
+   Compiling serde_json v1.0.157
+   Compiling generic-array v0.14.7
+   Compiling url v2.5.9
    Compiling darling v0.13.4
    Compiling tokio-rustls v0.24.1
-   Compiling serde_json v1.0.157
-   Compiling url v2.5.9
-   Compiling generic-array v0.14.7
    Compiling aho-corasick v1.1.5
-   Compiling simdutf8 v0.1.5
-   Compiling cpufeatures v0.3.1
    Compiling base64 v0.21.7
    Compiling mime v0.3.18
    Compiling core_detect v1.0.0
    Compiling regex-syntax v0.8.12
+   Compiling simdutf8 v0.1.5
+   Compiling cpufeatures v0.3.1
+   Compiling chacha20 v0.10.2
    Compiling encoding_rs v0.8.44
    Compiling hyper-rustls v0.24.2
    Compiling rustls-pemfile v1.0.4
-   Compiling regex-automata v0.4.19
-   Compiling chacha20 v0.10.2
    Compiling serde_with_macros v1.5.2
+   Compiling regex-automata v0.4.19
    Compiling num-traits v0.2.19
    Compiling erasable v1.3.0
    Compiling ahash v0.8.16
    Compiling serde_urlencoded v0.7.1
-   Compiling sync_wrapper v0.1.2
    Compiling bitflags v2.13.2
    Compiling ipnet v2.12.3
    Compiling webpki-roots v0.25.4
+   Compiling sync_wrapper v0.1.2
    Compiling pin-project v1.2.0
    Compiling thiserror v1.0.69
    Compiling hashbrown v0.14.5
@@ -113,15 +113,15 @@
    Compiling rc-box v1.3.0
    Compiling serde_with v1.14.0
    Compiling rand v0.10.4
-   Compiling block-buffer v0.10.4
    Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
    Compiling ppv-lite86 v0.2.21
    Compiling uuid v1.29.3
    Compiling rand_core v0.6.4
    Compiling take_mut v0.2.2
-   Compiling takecell v0.1.2
    Compiling bitflags v1.3.2
    Compiling lazy_static v1.5.1
+   Compiling takecell v0.1.2
    Compiling either v1.19.0
    Compiling sharded-slab v0.1.7
    Compiling teloxide-core v0.10.1
@@ -138,35 +138,35 @@
    Compiling arc-swap v1.9.5
    Compiling tracing-serde v0.2.0
    Compiling thread_local v1.1.10
-   Compiling fallible-iterator v0.3.0
-   Compiling linux-raw-sys v0.12.1
-   Compiling fallible-streaming-iterator v0.1.9
-   Compiling nu-ansi-term v0.50.3
    Compiling sha1_smol v1.0.1
    Compiling cpufeatures v0.2.17
-   Compiling sha2 v0.10.9
-   Compiling tracing-subscriber v0.3.23
+   Compiling linux-raw-sys v0.12.1
+   Compiling fallible-iterator v0.3.0
+   Compiling nu-ansi-term v0.50.3
+   Compiling fallible-streaming-iterator v0.1.9
    Compiling rusqlite v0.31.0
+   Compiling tracing-subscriber v0.3.23
    Compiling rustix v1.1.6
    Compiling redis v0.25.5
+   Compiling sha2 v0.10.9
    Compiling rand v0.8.8
    Compiling regex v1.13.2
    Compiling fastrand v2.5.0
    Compiling tempfile v3.27.0
    Compiling teloxide v0.13.0
    Compiling tytel v0.2.0 (/home/runner/work/tyTel/tyTel)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.08s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 42.14s
      Running unittests src/lib.rs (target/debug/build/tytel/cba4f999d1b4e575/out/tytel-cba4f999d1b4e575)
 
 running 70 tests
-test bot::context::tests::commands_for_other_bots_are_detected ... ok
 test bot::context::tests::command_tokens_strip_the_bot_suffix ... ok
+test bot::context::tests::commands_for_other_bots_are_detected ... ok
 test bot::context::tests::disabled_groups_keep_control_commands ... ok
 test bot::handlers::tests::unknown_command_text_matches_settings_handlers ... ok
-test bot::context::tests::group_message_requires_group_and_text ... ok
 test bot::jobs::tests::attempts_keys_differ_per_message_and_quality ... ok
 test bot::jobs::tests::json_field_names_are_the_wire_contract ... ok
 test bot::jobs::tests::json_round_trip ... ok
+test bot::context::tests::group_message_requires_group_and_text ... ok
 test bot::keyboard::tests::keyboard_has_audio_button_below_the_qualities ... ok
 test bot::keyboard::tests::keyboard_offers_each_height_within_callback_limit ... ok
 test bot::keyboard::tests::valid_and_invalid_callback_data ... ok
@@ -181,22 +181,22 @@ test errors::tests::io_errors_are_only_retried_when_transient ... ok
 test errors::tests::media_error_kinds_control_retries ... ok
 test cache::tests::cache_is_scoped_by_url_and_quality ... ok
 test errors::tests::user_errors_match_the_failure_kind ... ok
+test errors::tests::instagram_checkpoint_and_rate_limit ... ok
 test log::tests::civil_conversion_matches_known_dates ... ok
 test log::tests::timestamp_has_iso_shape ... ok
 test pending::tests::json_round_trip ... ok
 test pending::tests::key_layout_is_stable ... ok
 test pending::tests::tokens_are_twelve_hex_characters ... ok
+test errors::tests::only_transient_errors_retry ... ok
 test rate_limit::tests::current_window_is_plausible ... ok
 test rate_limit::tests::windows_advance_once_per_minute ... ok
 test redis_client::tests::lock_keys_are_stable_and_distinct ... ok
 test redis_durability::tests::clocks_are_sane ... ok
 test redis_durability::tests::marker_ttl_exceeds_timeout ... ok
-test errors::tests::instagram_checkpoint_and_rate_limit ... ok
-test errors::tests::only_transient_errors_retry ... ok
 test cache::tests::stale_cache_entry_can_be_replaced_and_deleted ... ok
 test telegram::tests::chat_errors_are_separated_from_media_errors ... ok
 test telegram::tests::reply_parameters_allow_missing_target ... ok
-test telegram::tests::sent_file_id_requires_matching_media ... FAILED
+test telegram::tests::sent_file_id_requires_matching_media ... ok
 test url_utils::tests::bare_media_links_and_persian_punctuation ... ok
 test url_utils::tests::cache_quality_per_height ... ok
 test url_utils::tests::embed_and_live_are_supported ... ok
@@ -230,20 +230,11 @@ test sanitize::tests::keeps_plain_video_urls_readable ... ok
 test sanitize::tests::empty_secret_list_is_harmless ... ok
 test sanitize::tests::redacts_credentials_cookies_paths_and_queries ... ok
 
-failures:
+test result: ok. 70 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
----- telegram::tests::sent_file_id_requires_matching_media stdout ----
+     Running unittests src/main.rs (target/debug/build/tytel/d030c314e40e2d07/out/tytel-d030c314e40e2d07)
 
-thread 'telegram::tests::sent_file_id_requires_matching_media' (4038) panicked at src/telegram.rs:178:9:
-assertion `left == right` failed
-  left: Err("Telegram response did not contain a file_id")
- right: Ok("video-file")
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+running 0 tests
 
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-failures:
-    telegram::tests::sent_file_id_requires_matching_media
-
-test result: FAILED. 69 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
-
-error: test failed, to rerun pass `--lib`

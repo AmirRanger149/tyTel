@@ -121,6 +121,8 @@ Use 2000 MB only with a local server started using `--local`, as in the supplied
 
 In `--local` mode the server does not serve downloads over HTTP: `getFile` returns the absolute path of the file on the server's disk. The supplied Compose file therefore also mounts the `telegram-bot-api-data` volume read-only into the worker at the same path (`/var/lib/telegram-bot-api`), and the worker copies `/compress` uploads from there. If you run the local server outside Compose, make that directory readable by the worker at the same absolute path, or `/compress` downloads will fail at any file size.
 
+Two details of the supplied Compose file matter here. First, the `aiogram/telegram-bot-api` image entrypoint builds the server command from environment variables and ignores Compose `command:` arguments, so local mode is enabled with `TELEGRAM_LOCAL=1` in the service environment — a `command: --local ...` line silently does nothing and the 20 MB download limit stays in effect. After starting the profile, `docker compose logs telegram-bot-api` should show `--local` in the echoed command line. Second, the server runs as uid/gid 101 and creates its directories `0750`, while the worker runs as uid 10001; the worker service therefore has `group_add: ["101"]` so it can traverse those directories and read the downloaded files.
+
 ## Running without Docker
 
 A Rust toolchain (current stable), Deno, ffmpeg, ffprobe, and Redis are required. Deno must be on `PATH` for YouTube's JavaScript challenges; yt-dlp must be installed as `yt-dlp[default]` (or with `yt-dlp[default,curl-cffi]`) so the challenge solver is present.

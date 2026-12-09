@@ -128,6 +128,8 @@ pub async fn handle_quality_selection(bot: &Bot, callback: &CallbackQuery, ctx: 
         audio_only,
         quality,
         max_duration: claimed.max_duration,
+        source_file_id: None,
+        source_as_document: false,
     };
     match ctx.jobs.enqueue(&job).await {
         Ok(_durable) => {

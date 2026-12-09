@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use teloxide::prelude::*;
+use teloxide::types::BotCommand;
 
 use crate::bot::handlers;
 use crate::bot::jobs::JobSender;
@@ -10,6 +11,24 @@ use crate::bot::state::AppState;
 use crate::cache::Database;
 use crate::config::{ConfigError, Settings};
 use crate::log;
+
+/// Commands shown by Telegram when a user types `/` in the composer.
+#[must_use]
+pub fn bot_commands() -> Vec<BotCommand> {
+    [
+        (
+            "compress",
+            "Compress a video (reply to it or use as caption)",
+        ),
+        ("ctl", "Show or change this group's status"),
+        ("enable", "Enable link processing"),
+        ("disable", "Disable link processing"),
+        ("status", "Show group status or set its duration"),
+    ]
+    .into_iter()
+    .map(|(command, description)| BotCommand::new(command, description))
+    .collect()
+}
 
 /// Build the Telegram client, honouring `LOCAL_BOT_API_URL`.
 ///
@@ -54,6 +73,12 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let me = bot.get_me().await?;
     tracing::info!(event = "bot_started", "polling as @{}", me.username());
     state.set_me(me);
+    if let Err(err) = bot.set_my_commands(bot_commands()).await {
+        tracing::warn!(
+            event = "command_menu_failed",
+            "could not register Telegram commands: {err}"
+        );
+    }
 
     // Endpoints return `Result<(), Infallible>`: handler failures are
     // handled where they happen (so a Telegram redelivery can never

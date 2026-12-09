@@ -27,6 +27,13 @@ pub struct JobRequest {
     pub audio_only: bool,
     pub quality: String,
     pub max_duration: i64,
+    /// Telegram file ID for an uploaded video to compress instead of a URL.
+    /// `None` keeps compatibility with URL download jobs.
+    #[serde(default)]
+    pub source_file_id: Option<String>,
+    /// Preserve document delivery for uploads that Telegram received as files.
+    #[serde(default)]
+    pub source_as_document: bool,
 }
 
 impl JobRequest {
@@ -108,6 +115,8 @@ mod tests {
             audio_only: false,
             quality: "video-480p".to_owned(),
             max_duration: 600,
+            source_file_id: None,
+            source_as_document: false,
         }
     }
 
@@ -123,6 +132,22 @@ mod tests {
     }
 
     #[test]
+    fn old_queue_payloads_still_deserialize_with_no_telegram_source() {
+        let raw = r#"{
+            "chat_id": -100123,
+            "message_id": 42,
+            "user_id": 7,
+            "url": "https://youtu.be/dQw4w9WgXcQ",
+            "audio_only": false,
+            "quality": "video-480p",
+            "max_duration": 600
+        }"#;
+        let decoded: JobRequest = serde_json::from_str(raw).unwrap();
+        assert_eq!(decoded.source_file_id, None);
+        assert!(!decoded.source_as_document);
+    }
+
+    #[test]
     fn json_field_names_are_the_wire_contract() {
         let encoded = serde_json::to_value(job()).unwrap();
         for field in [
@@ -133,6 +158,8 @@ mod tests {
             "audio_only",
             "quality",
             "max_duration",
+            "source_file_id",
+            "source_as_document",
         ] {
             assert!(encoded.get(field).is_some(), "missing {field}");
         }

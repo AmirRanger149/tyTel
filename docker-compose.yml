@@ -44,6 +44,15 @@ services:
   worker:
     <<: *app
     command: ["tytel", "worker"]
+    # Replaces the x-app volume list (merge is shallow), so repeat it.
+    # The telegram-bot-api volume is read-only here: with `--local` the
+    # Bot API server answers getFile with an absolute path on its disk
+    # instead of serving the file over HTTP, and the worker reads
+    # `/compress` uploads from that shared volume.
+    volumes:
+      - app-data:/data
+      - ${COOKIES_PATH:-./cookies.txt}:/app/cookies/cookies.txt:ro
+      - telegram-bot-api-data:/var/lib/telegram-bot-api:ro
     healthcheck:
       # The job loop touches /data/worker-heartbeat; a stale file means
       # the worker is hung or dead.

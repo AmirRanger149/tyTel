@@ -177,23 +177,49 @@ impl WorkerContext {
                 }
             })?;
             let source_path = directory.join("uploaded-video.bin");
-            let mut source = tokio::fs::File::create(&source_path)
-                .await
-                .map_err(|err| Failure::Permanent(format!("cannot create video file: {err}")))?;
-            self.bot
-                .download_file(&file.path, &mut source)
-                .await
-                .map_err(|err| {
-                    let detail = err.to_string();
-                    if is_file_too_large(&detail) {
-                        Failure::Media(MediaError::too_large(
-                            "Telegram Bot API refused this uploaded file as too large to download",
+            // A local Bot API server started with `--local` does not
+            // serve files over HTTP: `getFile` returns the absolute
+            // path of the file on the server's disk instead of a
+            // relative path for `download_file`. The worker reads that
+            // path directly from the shared telegram-bot-api volume
+            // (mounted read-only in Compose); only the hosted API's
+            // relative paths go through the HTTP download.
+            if let Some(local_path) = local_bot_api_file(&file.path) {
+                tokio::fs::copy(&local_path, &source_path)
+                    .await
+                    .map_err(|err| {
+                        Failure::Permanent(format!(
+                            "cannot copy Telegram video from local Bot API storage \
+                             ({}): {err}; is the telegram-bot-api-data volume mounted \
+                             read-only into the worker?",
+                            local_path.display()
                         ))
-                    } else {
-                        Failure::Permanent(format!("cannot download Telegram video: {detail}"))
-                    }
+                    })?;
+            } else if std::path::Path::new(&file.path).is_absolute() {
+                return Err(Failure::Permanent(format!(
+                    "local Bot API returned a file path outside \
+                     {LOCAL_BOT_API_FILES_DIR}: {}",
+                    file.path
+                )));
+            } else {
+                let mut source = tokio::fs::File::create(&source_path).await.map_err(|err| {
+                    Failure::Permanent(format!("cannot create video file: {err}"))
                 })?;
-            drop(source);
+                self.bot
+                    .download_file(&file.path, &mut source)
+                    .await
+                    .map_err(|err| {
+                        let detail = err.to_string();
+                        if is_file_too_large(&detail) {
+                            Failure::Media(MediaError::too_large(
+                                "Telegram Bot API refused this uploaded file as too large to download",
+                            ))
+                        } else {
+                            Failure::Permanent(format!("cannot download Telegram video: {detail}"))
+                        }
+                    })?;
+                drop(source);
+            }
 
             let (output, delivery_type) = if job.source_as_document {
                 let output = directory.join("lossless-video.mkv");
@@ -228,11 +254,7 @@ impl WorkerContext {
             // Leave headroom for Telegram's own hard limit. With exact
             // stream copy, an oversized file cannot be made smaller
             // without violating the user's no-quality-loss requirement.
-            let safe_limit = self
-                .compressor
-                .size_limit_bytes()
-                .saturating_mul(92)
-                / 100;
+            let safe_limit = self.compressor.size_limit_bytes().saturating_mul(92) / 100;
             let size = tokio::fs::metadata(&output)
                 .await
                 .map_err(|err| Failure::Permanent(format!("cannot stat remuxed video: {err}")))?
@@ -470,6 +492,31 @@ fn is_file_too_large(message: &str) -> bool {
     message.to_ascii_lowercase().contains("file is too big")
 }
 
+/// Directory the local Bot API server stores downloaded files under, as
+/// mounted into both the telegram-bot-api container (read-write) and the
+/// worker (read-only) by Compose.
+const LOCAL_BOT_API_FILES_DIR: &str = "/var/lib/telegram-bot-api";
+
+/// Resolve a `getFile` path from a `--local` Bot API server to the file
+/// on disk. Returns `None` for the hosted API's relative paths (those
+/// are downloaded over HTTP) and for anything outside
+/// [`LOCAL_BOT_API_FILES_DIR`], so a bogus absolute path can never make
+/// the worker read an arbitrary file and send it to a group.
+fn local_bot_api_file(file_path: &str) -> Option<PathBuf> {
+    let path = std::path::Path::new(file_path);
+    let root = std::path::Path::new(LOCAL_BOT_API_FILES_DIR);
+    if !path.is_absolute()
+        || path == root
+        || !path.starts_with(root)
+        || path
+            .components()
+            .any(|component| component == std::path::Component::ParentDir)
+    {
+        return None;
+    }
+    Some(path.to_path_buf())
+}
+
 /// A per-job failure, narrowed enough to classify and reply.
 enum Failure {
     /// Retryable without a classified media error (lock contention,
@@ -580,6 +627,36 @@ mod tests {
         // attempt 1 -> retry, attempt 2 -> retry, attempt 3 -> stop.
         let attempts: Vec<bool> = (1..=3).map(|attempt| attempt < MAX_TRIES).collect();
         assert_eq!(attempts, vec![true, true, false]);
+    }
+
+    #[test]
+    fn local_bot_api_absolute_paths_resolve_to_disk() {
+        assert_eq!(
+            local_bot_api_file("/var/lib/telegram-bot-api/123456/videos/file_12.mp4"),
+            Some(PathBuf::from(
+                "/var/lib/telegram-bot-api/123456/videos/file_12.mp4"
+            ))
+        );
+    }
+
+    #[test]
+    fn hosted_relative_paths_are_not_local_files() {
+        assert_eq!(local_bot_api_file("videos/file_12.mp4"), None);
+    }
+
+    #[test]
+    fn absolute_paths_outside_the_bot_api_directory_are_rejected() {
+        assert_eq!(local_bot_api_file("/app/cookies/cookies.txt"), None);
+        assert_eq!(local_bot_api_file("/var/lib/telegram-bot-api"), None);
+        assert_eq!(
+            local_bot_api_file("/var/lib/telegram-bot-api/../cookies.txt"),
+            None
+        );
+        // A sibling directory sharing the prefix is not inside it.
+        assert_eq!(
+            local_bot_api_file("/var/lib/telegram-bot-api-evil/file.mp4"),
+            None
+        );
     }
 
     #[test]

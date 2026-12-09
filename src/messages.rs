@@ -17,7 +17,8 @@ pub const AUDIO_SELECTED: &str = "فقط آهنگ انتخاب شد، در حا�
 pub const QUALITY_EXPIRED: &str = "این انتخاب منقضی شده، لینک رو دوباره بفرست.";
 pub const QUALITY_NOT_YOURS: &str = "فقط فرستنده لینک می‌تونه کیفیت رو انتخاب کنه.";
 pub const QUALITY_INVALID: &str = "کیفیت نامعتبره.";
-pub const COMPRESS_USAGE: &str = "برای فشرده‌سازی، /compress را به ویدیو ریپلای کن یا به‌عنوان کپشن ویدیو بفرست.";
+pub const COMPRESS_USAGE: &str =
+    "برای فشرده‌سازی، /compress را به ویدیو ریپلای کن یا به‌عنوان کپشن ویدیو بفرست.";
 pub const COMPRESS_QUEUED: &str = "ویدیو برای فشرده‌سازی ثبت شد…";
 pub const COMPRESS_LIMIT: &str = "این فایل از محدودیت ارسال تلگرام بزرگ‌تر است. برای حفظ کامل کیفیت و وضوح، نسخه کوچک‌ترِ افت‌دار ساخته نمی‌شود؛ Local Bot API را بررسی کن یا فایل کوچک‌تری بفرست.";
 pub const COMPRESS_DOWNLOAD_LIMIT: &str = "تلگرام نتوانست فایل را دانلود کند. برای فایل‌های بزرگ‌تر از ۲۰ مگابایت، مطمئن شو LOCAL_BOT_API_URL در هر دو کانتینر bot و worker تنظیم شده و Local Bot API فعال است.";

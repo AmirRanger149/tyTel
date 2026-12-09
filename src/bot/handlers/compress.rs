@@ -26,7 +26,13 @@ pub async fn handle_compress(
 
     let media = video_file(message).or_else(|| message.reply_to_message().and_then(video_file));
     let Some((file_id, source_as_document)) = media else {
-        let _ = reply_text(bot, group.chat_id, group.message_id, messages::COMPRESS_USAGE).await;
+        let _ = reply_text(
+            bot,
+            group.chat_id,
+            group.message_id,
+            messages::COMPRESS_USAGE,
+        )
+        .await;
         return true;
     };
 
@@ -43,7 +49,13 @@ pub async fn handle_compress(
     };
     match state.jobs.enqueue(&job).await {
         Ok(_) => {
-            let _ = reply_text(bot, group.chat_id, group.message_id, messages::COMPRESS_QUEUED).await;
+            let _ = reply_text(
+                bot,
+                group.chat_id,
+                group.message_id,
+                messages::COMPRESS_QUEUED,
+            )
+            .await;
         }
         Err(err) => {
             tracing::error!(

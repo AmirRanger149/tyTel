@@ -1,4 +1,4 @@
-//! The download job: lock, cache, download, compress, upload, retry.
+//! The media job: lock, cache, download/remux/compress, upload, retry.
 //!
 //! Retry policy (unchanged from the previous worker):
 //! * at most two retries after the initial attempt (`MAX_TRIES = 3`);
@@ -15,6 +15,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use teloxide::net::Download;
 use teloxide::prelude::*;
 use teloxide::types::MessageId;
 
@@ -84,7 +85,12 @@ impl WorkerContext {
     ) -> Result<(), Failure> {
         // Locking the normalized URL serializes duplicates across all
         // workers; a duplicate that cannot get the lock retries shortly.
-        let key = lock_key(&job.url);
+        let lock_identity = if job.source_file_id.is_some() {
+            format!("telegram-file:{}:{}", job.chat_id, job.message_id)
+        } else {
+            job.url.clone()
+        };
+        let key = lock_key(&lock_identity);
         let owner = uuid::Uuid::new_v4().to_string();
         let Some(owner) = acquire_lock(
             redis,
@@ -109,24 +115,26 @@ impl WorkerContext {
         let chat_id = ChatId(job.chat_id);
         let reply_to = MessageId(job.message_id);
 
-        if let Ok(Some(cached)) = self.db.get_cached(&job.url, &job.quality) {
-            match send_cached_media(
-                &self.bot,
-                chat_id,
-                reply_to,
-                &cached.file_id,
-                &cached.media_type,
-            )
-            .await
-            {
-                Ok(_) => return Ok(()),
-                Err(err) => {
-                    tracing::warn!(
-                        event = "cache_entry_invalid",
-                        chat_id = job.chat_id,
-                        "cached file_id rejected, evicting: {err}"
-                    );
-                    let _ = self.db.delete_cached(&job.url, &job.quality);
+        if job.source_file_id.is_none() {
+            if let Ok(Some(cached)) = self.db.get_cached(&job.url, &job.quality) {
+                match send_cached_media(
+                    &self.bot,
+                    chat_id,
+                    reply_to,
+                    &cached.file_id,
+                    &cached.media_type,
+                )
+                .await
+                {
+                    Ok(_) => return Ok(()),
+                    Err(err) => {
+                        tracing::warn!(
+                            event = "cache_entry_invalid",
+                            chat_id = job.chat_id,
+                            "cached file_id rejected, evicting: {err}"
+                        );
+                        let _ = self.db.delete_cached(&job.url, &job.quality);
+                    }
                 }
             }
         }
@@ -155,49 +163,143 @@ impl WorkerContext {
         attempt: u32,
         directory: &std::path::Path,
     ) -> Result<(), Failure> {
-        // The quality string is both the cache key and the download
-        // cap in one: "video-480p" downloads at most 480p.
-        let max_height = parse_video_height(&job.quality).unwrap_or(DEFAULT_VIDEO_HEIGHT);
-        let media = self
-            .downloader
-            .download(
-                &job.url,
-                directory,
-                job.audio_only,
-                job.max_duration,
-                max_height,
-            )
-            .await
-            .map_err(Failure::Media)?;
-        let output = self
-            .compressor
-            .compress_if_needed(&media.path, &media.media_type, media.duration, max_height)
-            .await
-            .map_err(Failure::Media)?;
-        let mut delivery_type = media.media_type.as_str();
-        if delivery_type == "video"
-            && output
-                .extension()
-                .is_some_and(|extension| !extension.eq_ignore_ascii_case("mp4"))
-        {
-            // Telegram sendVideo accepts MPEG-4; other containers are
-            // delivered as documents instead of failing the upload.
-            delivery_type = "document";
-        }
+        // `/compress` must never reduce resolution or encoded quality.
+        // Remux its streams verbatim; only fetched-link jobs use the
+        // existing size-driven re-encoding path below.
+        let (output, delivery_type) = if let Some(file_id) = &job.source_file_id {
+            let file = self.bot.get_file(file_id).await.map_err(|err| {
+                if is_file_too_large(&err.to_string()) {
+                    Failure::Media(MediaError::too_large(
+                        "Telegram Bot API refused this uploaded file as too large to download",
+                    ))
+                } else {
+                    Failure::Telegram(err)
+                }
+            })?;
+            let source_path = directory.join("uploaded-video.bin");
+            let mut source = tokio::fs::File::create(&source_path)
+                .await
+                .map_err(|err| Failure::Permanent(format!("cannot create video file: {err}")))?;
+            self.bot
+                .download_file(&file.path, &mut source)
+                .await
+                .map_err(|err| {
+                    let detail = err.to_string();
+                    if is_file_too_large(&detail) {
+                        Failure::Media(MediaError::too_large(
+                            "Telegram Bot API refused this uploaded file as too large to download",
+                        ))
+                    } else {
+                        Failure::Permanent(format!("cannot download Telegram video: {detail}"))
+                    }
+                })?;
+            drop(source);
+
+            let (output, delivery_type) = if job.source_as_document {
+                let output = directory.join("lossless-video.mkv");
+                let output = self
+                    .compressor
+                    .remux_video_losslessly(&source_path, &output, false)
+                    .await
+                    .map_err(Failure::Media)?;
+                (output, "document".to_owned())
+            } else {
+                let mp4_output = directory.join("lossless-video.mp4");
+                match self
+                    .compressor
+                    .remux_video_losslessly(&source_path, &mp4_output, true)
+                    .await
+                {
+                    Ok(output) => (output, "video".to_owned()),
+                    Err(_) => {
+                        // Some video codecs cannot be carried in MP4.
+                        // Preserve their streams in Matroska and deliver
+                        // the result as a document rather than re-encoding.
+                        let mkv_output = directory.join("lossless-video.mkv");
+                        let output = self
+                            .compressor
+                            .remux_video_losslessly(&source_path, &mkv_output, false)
+                            .await
+                            .map_err(Failure::Media)?;
+                        (output, "document".to_owned())
+                    }
+                }
+            };
+            // Leave headroom for Telegram's own hard limit. With exact
+            // stream copy, an oversized file cannot be made smaller
+            // without violating the user's no-quality-loss requirement.
+            let safe_limit = self
+                .compressor
+                .size_limit_bytes()
+                .saturating_mul(92)
+                / 100;
+            let size = tokio::fs::metadata(&output)
+                .await
+                .map_err(|err| Failure::Permanent(format!("cannot stat remuxed video: {err}")))?
+                .len();
+            if size > safe_limit {
+                tracing::warn!(
+                    event = "lossless_video_over_limit",
+                    chat_id = job.chat_id,
+                    output_bytes = size,
+                    configured_limit_bytes = self.compressor.size_limit_bytes(),
+                    safe_limit_bytes = safe_limit,
+                    local_bot_api = self.settings.local_bot_api_url.is_some(),
+                    "lossless output exceeds the upload safety limit"
+                );
+                return Err(Failure::Media(MediaError::too_large(
+                    "lossless video is above the Telegram upload limit",
+                )));
+            }
+            (output, delivery_type)
+        } else {
+            // The quality string is both the cache key and the download
+            // cap in one: "video-480p" downloads at most 480p.
+            let max_height = parse_video_height(&job.quality).unwrap_or(DEFAULT_VIDEO_HEIGHT);
+            let media = self
+                .downloader
+                .download(
+                    &job.url,
+                    directory,
+                    job.audio_only,
+                    job.max_duration,
+                    max_height,
+                )
+                .await
+                .map_err(Failure::Media)?;
+            let output = self
+                .compressor
+                .compress_if_needed(&media.path, &media.media_type, media.duration, max_height)
+                .await
+                .map_err(Failure::Media)?;
+            let mut delivery_type = media.media_type;
+            if delivery_type == "video"
+                && output
+                    .extension()
+                    .is_some_and(|extension| !extension.eq_ignore_ascii_case("mp4"))
+            {
+                // Telegram sendVideo accepts MPEG-4; other containers are
+                // delivered as documents instead of failing the upload.
+                delivery_type = "document".to_owned();
+            }
+            (output, delivery_type)
+        };
         let sent = send_local_media(
             &self.bot,
             ChatId(job.chat_id),
             MessageId(job.message_id),
             &output,
-            delivery_type,
+            &delivery_type,
         )
         .await
         .map_err(Failure::Telegram)?;
-        let file_id =
-            sent_file_id(&sent, delivery_type).map_err(|err| Failure::Permanent(err.to_owned()))?;
-        self.db
-            .store_cached(&job.url, &job.quality, &file_id, delivery_type)
-            .map_err(|err| Failure::Permanent(format!("cannot store cache entry: {err}")))?;
+        let file_id = sent_file_id(&sent, &delivery_type)
+            .map_err(|err| Failure::Permanent(err.to_owned()))?;
+        if job.source_file_id.is_none() {
+            self.db
+                .store_cached(&job.url, &job.quality, &file_id, &delivery_type)
+                .map_err(|err| Failure::Permanent(format!("cannot store cache entry: {err}")))?;
+        }
         tracing::info!(
             event = "media_delivered",
             chat_id = job.chat_id,
@@ -234,6 +336,23 @@ impl WorkerContext {
             self.notify_cookie_expiry(redis).await;
         } else {
             let text = match &failure {
+                Failure::Media(error)
+                    if job.source_file_id.is_some()
+                        && error.message.contains("too large to download") =>
+                {
+                    messages::COMPRESS_DOWNLOAD_LIMIT
+                }
+                Failure::Media(error)
+                    if job.source_file_id.is_some()
+                        && error.kind == crate::errors::MediaErrorKind::TooLarge =>
+                {
+                    messages::COMPRESS_LIMIT
+                }
+                Failure::Telegram(error)
+                    if job.source_file_id.is_some() && is_file_too_large(&error.to_string()) =>
+                {
+                    messages::COMPRESS_LIMIT
+                }
                 Failure::Media(error) => user_error(error),
                 Failure::Telegram(error) => user_error(error),
                 Failure::Transient(_) => messages::ERROR,
@@ -345,6 +464,12 @@ impl WorkerContext {
     }
 }
 
+/// Match Telegram's hard-size rejection without relying on a specific
+/// teloxide API-error variant; both getFile and send methods use this text.
+fn is_file_too_large(message: &str) -> bool {
+    message.to_ascii_lowercase().contains("file is too big")
+}
+
 /// A per-job failure, narrowed enough to classify and reply.
 enum Failure {
     /// Retryable without a classified media error (lock contention,
@@ -438,6 +563,8 @@ mod tests {
             audio_only: false,
             quality: "video-720p".to_owned(),
             max_duration: 600,
+            source_file_id: None,
+            source_as_document: false,
         }
     }
 

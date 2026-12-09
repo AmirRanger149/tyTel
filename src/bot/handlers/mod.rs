@@ -8,6 +8,7 @@
 //! * the unknown-command fallback runs last and answers exactly
 //!   «کامند یافت نشد!».
 
+pub mod compress;
 pub mod links;
 pub mod quality;
 pub mod settings_commands;
@@ -49,6 +50,9 @@ pub async fn handle_message(
     };
     group.settings = settings.clone();
 
+    if compress::handle_compress(&bot, &message, &group, &state).await {
+        return Ok(());
+    }
     if settings_commands::handle_settings_command(&bot, &message, &group, &settings, &state).await {
         return Ok(());
     }

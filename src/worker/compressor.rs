@@ -39,6 +39,62 @@ impl MediaCompressor {
             .collect())
     }
 
+    /// The configured Telegram upload limit in bytes.
+    #[must_use]
+    pub fn size_limit_bytes(&self) -> u64 {
+        self.size_limit_bytes
+    }
+
+    /// Remux a video without re-encoding any streams, preserving exact
+    /// video quality, resolution, and audio samples.
+    ///
+    /// `mp4` selects an MP4 output suitable for Telegram's video method;
+    /// otherwise all streams are copied into Matroska for document delivery.
+    ///
+    /// # Errors
+    /// Returns an error when ffmpeg cannot copy the streams into the
+    /// requested container.
+    pub async fn remux_video_losslessly(
+        &self,
+        source: &Path,
+        output: &Path,
+        mp4: bool,
+    ) -> Result<PathBuf, MediaError> {
+        let mut arguments = vec![
+            "-y".to_owned(),
+            "-i".to_owned(),
+            source.display().to_string(),
+        ];
+        if mp4 {
+            arguments.extend([
+                "-map".to_owned(),
+                "0:v:0".to_owned(),
+                "-map".to_owned(),
+                "0:a?".to_owned(),
+                "-c".to_owned(),
+                "copy".to_owned(),
+                "-movflags".to_owned(),
+                "+faststart".to_owned(),
+            ]);
+        } else {
+            arguments.extend([
+                "-map".to_owned(),
+                "0".to_owned(),
+                "-c".to_owned(),
+                "copy".to_owned(),
+            ]);
+        }
+        arguments.push(output.display().to_string());
+        self.run_ffmpeg(&arguments).await?;
+        let metadata = tokio::fs::metadata(output)
+            .await
+            .map_err(|err| MediaError::permanent(format!("cannot stat remuxed video: {err}")))?;
+        if !metadata.is_file() {
+            return Err(MediaError::permanent("ffmpeg did not create a video file"));
+        }
+        Ok(output.to_path_buf())
+    }
+
     /// Return `source` when it already fits, otherwise a compressed
     /// copy in the same directory.
     ///
@@ -63,10 +119,36 @@ impl MediaCompressor {
         if media_type == "audio" {
             return self.compress_audio(source).await;
         }
-        let Some(duration) = duration.filter(|value| value.is_finite() && *value > 0.0) else {
-            return Err(MediaError::too_large("cannot calculate a video bitrate"));
+        let duration = match duration.filter(|value| value.is_finite() && *value > 0.0) {
+            Some(duration) => duration,
+            None => self.probe_duration(source).await?,
         };
         self.compress_video(source, duration, max_height).await
+    }
+
+    async fn probe_duration(&self, source: &Path) -> Result<f64, MediaError> {
+        let output = Command::new("ffprobe")
+            .args([
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration",
+                "-of",
+                "default=noprint_wrappers=1:nokey=1",
+            ])
+            .arg(source)
+            .output()
+            .await
+            .map_err(|err| MediaError::permanent(format!("cannot run ffprobe: {err}")))?;
+        if !output.status.success() {
+            return Err(MediaError::too_large("cannot calculate a video bitrate"));
+        }
+        String::from_utf8_lossy(&output.stdout)
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|duration| duration.is_finite() && *duration > 0.0)
+            .ok_or_else(|| MediaError::too_large("cannot calculate a video bitrate"))
     }
 
     async fn run_ffmpeg(&self, arguments: &[String]) -> Result<(), MediaError> {

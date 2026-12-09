@@ -1,6 +1,6 @@
 # tyTel
 
-A multi-group Telegram bot that replies with media from YouTube and Instagram links, written in Rust with [teloxide](https://github.com/teloxide/teloxide). One binary serves both roles: `tytel bot` long-polls Telegram, validates links, and queues jobs; `tytel worker` downloads with yt-dlp, compresses with ffmpeg, uploads, and caches the resulting `file_id`s. All user-facing responses are in Persian.
+A multi-group Telegram bot that replies with media from YouTube and Instagram links, written in Rust with [teloxide](https://github.com/teloxide/teloxide). One binary serves both roles: `tytel bot` long-polls Telegram, validates links, and queues jobs; `tytel worker` downloads with yt-dlp (or Telegram for `/compress` uploads), compresses with ffmpeg, uploads, and caches fetched-link results. All user-facing responses are in Persian.
 
 ## Features
 
@@ -69,8 +69,9 @@ The `app-data` volume retains cache and group settings. Redis uses append-only p
 | `/disable` | Group admins | Ignore links until re-enabled. |
 | `/status` | Anyone in the group | Show the group's state and maximum duration. |
 | `/status duration 300` | Group admins | Set maximum duration in seconds (30 up to the global limit). |
+| `/compress` | Anyone in the group | Reply to a video with this command, or use it as the video's caption, to queue lossless remuxing and delivery. |
 
-Unknown or malformed commands are answered with «کامند یافت نشد!» and nothing else. While a group is off, only `/ctl`, `/enable`, and `/status` are answered, so the bot can always be turned back on.
+The bot registers these commands with Telegram at startup, so they appear when users type `/` in the composer. `/compress` also remains available while link processing is disabled. It stream-copies video/audio rather than re-encoding, so resolution and encoded quality are preserved exactly; this cannot guarantee a smaller file. If the file exceeds Telegram's API limit, the bot explains that the local Bot API is needed instead of silently lowering quality. Unknown or malformed commands are answered with «کامند یافت نشد!» and nothing else. While a group is off, only `/ctl`, `/enable`, `/status`, and `/compress` are answered, so the bot can always be turned back on.
 
 Audio is no longer a group setting: it is a per-link choice in the quality prompt (the 🎵 button below the video qualities). Audio and each video quality use separate cache entries. A group's duration can lower, but not raise, the global `MAX_DURATION_SECONDS` safety limit. Groups that previously had audio-only enabled simply get the selection prompt like everyone else; the old `audio_only` database column, if present, is ignored.
 

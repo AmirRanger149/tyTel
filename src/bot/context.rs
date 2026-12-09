@@ -98,7 +98,7 @@ pub fn addressed_to_other_bot(text: &str, own_username: &str) -> bool {
 
 /// Commands a disabled group still answers.
 pub fn allowed_while_disabled(token: Option<&str>) -> bool {
-    matches!(token, Some("/ctl" | "/enable" | "/status"))
+    matches!(token, Some("/ctl" | "/enable" | "/status" | "/compress"))
 }
 
 /// Group guard: returns the effective settings when the message may be
@@ -164,7 +164,12 @@ mod tests {
 
     #[test]
     fn disabled_groups_keep_control_commands() {
-        for token in [Some("/ctl"), Some("/enable"), Some("/status")] {
+        for token in [
+            Some("/ctl"),
+            Some("/enable"),
+            Some("/status"),
+            Some("/compress"),
+        ] {
             assert!(allowed_while_disabled(token), "{token:?}");
         }
         for token in [Some("/disable"), Some("/settings"), Some("/start"), None] {
